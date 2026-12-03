@@ -18,7 +18,7 @@ export function InstallAppPage() {
     <main className="install-page">
       <div className="install-page__card">
         <div className="install-page__brand">
-          <img src="/icons/icon-192.png" alt="" />
+          <img src="/icons/icon-192-v2.png" alt="" />
 
           <div>
             <h1>Instalar TitanMDM</h1>

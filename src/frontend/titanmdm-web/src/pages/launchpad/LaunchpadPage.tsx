@@ -1,6 +1,16 @@
 
-import { useEffect, useMemo, type CSSProperties } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+import {
+  useEffect,
+  useMemo,
+  type CSSProperties,
+  type PointerEvent,
+} from 'react'
+import {
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+} from 'motion/react'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -51,11 +61,44 @@ function WorkspaceModuleCard({
 }) {
   const Icon = module.icon
 
+  // Inclinación 3D que sigue al puntero (se suma a la animación de
+  // entrada y al hover existentes; desactivada con movimiento reducido).
+  const tiltX = useMotionValue(0)
+  const tiltY = useMotionValue(0)
+  const rotateX = useSpring(tiltX, { stiffness: 220, damping: 18 })
+  const rotateY = useSpring(tiltY, { stiffness: 220, damping: 18 })
+
+  const handlePointerMove = (event: PointerEvent<HTMLButtonElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    const x = (event.clientX - rect.left) / rect.width
+    const y = (event.clientY - rect.top) / rect.height
+
+    event.currentTarget.style.setProperty('--shine-x', `${(x * 100).toFixed(1)}%`)
+    event.currentTarget.style.setProperty('--shine-y', `${(y * 100).toFixed(1)}%`)
+
+    if (!reducedMotion) {
+      tiltX.set((0.5 - y) * 10)
+      tiltY.set((x - 0.5) * 12)
+    }
+  }
+
+  const handlePointerLeave = () => {
+    tiltX.set(0)
+    tiltY.set(0)
+  }
+
   return (
     <motion.button
       type="button"
-      className={`launchpad-card launchpad-card--${module.id}`}
-      style={getModuleStyle(module)}
+      className={`launchpad-card launchpad-card--glass launchpad-card--${module.id}`}
+      style={{
+        ...getModuleStyle(module),
+        rotateX: reducedMotion ? 0 : rotateX,
+        rotateY: reducedMotion ? 0 : rotateY,
+        transformPerspective: 900,
+      }}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
       onClick={onOpen}
       aria-label={`Abrir ${module.title}`}
       initial={reducedMotion ? false : { opacity: 0, y: 16 }}
@@ -67,6 +110,8 @@ function WorkspaceModuleCard({
         delay: reducedMotion ? 0 : Math.min(index, 8) * 0.055,
       }}
     >
+      <span className="launchpad-card__shine" aria-hidden="true" />
+
       <div className="launchpad-card__top">
         <div className="launchpad-card__icon">
           <Icon size={27} strokeWidth={1.85} />

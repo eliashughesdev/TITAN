@@ -618,3 +618,106 @@
     transform: none;
   }
 }
+
+/* ============================================================
+   TARJETAS 3D DE VIDRIO (módulos disponibles)
+   Se suman a la animación de entrada/hover de motion: la inclinación
+   la aplica motion (rotateX/rotateY) y aquí va el vidrio y la luz.
+   ============================================================ */
+
+.launchpad-grid {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Malla de color detrás de las tarjetas para que el vidrio se note. */
+.launchpad-grid::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -40px -30px;
+  border-radius: 40px;
+  background:
+    radial-gradient(420px 260px at 12% 20%, rgba(37, 99, 235, 0.16), transparent 70%),
+    radial-gradient(380px 260px at 55% 85%, rgba(22, 163, 74, 0.13), transparent 70%),
+    radial-gradient(420px 280px at 92% 25%, rgba(118, 86, 214, 0.16), transparent 70%),
+    radial-gradient(320px 220px at 75% 60%, rgba(220, 38, 38, 0.08), transparent 70%);
+  filter: blur(8px);
+  pointer-events: none;
+}
+
+.launchpad-card--glass {
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.58)),
+    linear-gradient(150deg, var(--module-soft), transparent 60%);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 -1px 0 rgba(15, 23, 42, 0.04) inset,
+    0 18px 40px -18px rgba(19, 38, 77, 0.28),
+    0 4px 12px -4px rgba(19, 38, 77, 0.08);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.launchpad-card--glass:hover {
+  border-color: color-mix(in srgb, var(--module-primary) 55%, white);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 30px 60px -22px color-mix(in srgb, var(--module-primary) 45%, transparent),
+    0 10px 24px -10px rgba(19, 38, 77, 0.18);
+}
+
+/* Brillo especular que sigue al puntero. */
+.launchpad-card__shine {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    320px circle at var(--shine-x, 50%) var(--shine-y, 0%),
+    rgba(255, 255, 255, 0.75),
+    transparent 55%
+  );
+  opacity: 0;
+  mix-blend-mode: soft-light;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.launchpad-card--glass:hover .launchpad-card__shine {
+  opacity: 1;
+}
+
+/* Profundidad: icono y textos "flotan" sobre la tarjeta. */
+.launchpad-card--glass .launchpad-card__icon {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.95), var(--module-soft));
+  box-shadow:
+    0 12px 24px -10px color-mix(in srgb, var(--module-primary) 55%, transparent),
+    0 1px 0 rgba(255, 255, 255, 0.9) inset;
+  transform: translateZ(40px);
+}
+
+.launchpad-card--glass .launchpad-card__content {
+  transform: translateZ(24px);
+}
+
+.launchpad-card--glass .launchpad-card__footer {
+  transform: translateZ(16px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launchpad-card--glass,
+  .launchpad-card--glass .launchpad-card__icon,
+  .launchpad-card--glass .launchpad-card__content,
+  .launchpad-card--glass .launchpad-card__footer {
+    transform: none;
+  }
+
+  .launchpad-card__shine {
+    display: none;
+  }
+}

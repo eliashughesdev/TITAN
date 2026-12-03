@@ -3,8 +3,30 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
+  type MouseEvent,
 } from 'react'
+import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
+import {
+  Activity,
+  ArrowUpRight,
+  Cpu,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Monitor,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+  Smartphone,
+  Wifi,
+  WifiOff,
+} from 'lucide-react'
+
+import { useOptionalWorkspace } from '../../workspace/WorkspaceContext'
+import { useCountUp } from './useCountUp'
+import { reportLinks, type ReportScope } from './reportLinks'
 
 import { reportsApi } from '../../api/reportsApi'
 import { downloadWorkbook, type SheetSpec } from '../../utils/spreadsheetExport'
@@ -88,6 +110,14 @@ function failure(error: unknown) {
 }
 
 export function ReportsPage() {
+  const navigate = useNavigate()
+  const workspace = useOptionalWorkspace()?.activeWorkspaceId ?? null
+  const scope: ReportScope =
+    workspace === 'windows' || workspace === 'android'
+      ? workspace
+      : 'global'
+  const links = reportLinks(scope)
+
   const [data, setData] =
     useState<ReportsOverview | null>(null)
   const [loading, setLoading] = useState(false)
@@ -250,50 +280,74 @@ export function ReportsPage() {
     }
   }
 
+  const scopeLabel =
+    scope === 'windows'
+      ? 'Windows'
+      : scope === 'android'
+        ? 'Android'
+        : 'Windows y Android'
+
+  const platformDevices = data
+    ? scope === 'windows'
+      ? data.fleet.windowsDevices
+      : scope === 'android'
+        ? data.fleet.androidDevices
+        : data.fleet.totalDevices
+    : 0
+
   return (
-    <div className="reports-page">
-      <header className="reports-header">
-        <div>
-          <span>TITANMDM REPORTING</span>
+    <div className={`reports-page reports-page--${scope}`}>
+      <header className="reports-hero">
+        <div className="reports-hero__aurora" aria-hidden="true" />
+        <div className="reports-hero__grid" aria-hidden="true" />
+
+        <div className="reports-hero__copy">
+          <span className="reports-hero__eyebrow">
+            <Activity size={13} /> TitanMDM Reporting · {scopeLabel}
+          </span>
           <h1>Reportes operativos</h1>
           <p>
-            Flota, comandos, seguridad y cumplimiento
-            de toda la organización.
+            Flota, comandos, seguridad y cumplimiento en tiempo
+            real. Toca cualquier indicador para ir al detalle.
           </p>
         </div>
 
         <div className="reports-actions">
           <button
             type="button"
+            className="reports-btn reports-btn--ghost"
             disabled={loading}
             onClick={() => void load()}
           >
+            <RefreshCw size={15} className={loading ? 'reports-spin' : ''} />
             {loading ? 'Actualizando…' : 'Actualizar'}
           </button>
 
           <button
             type="button"
+            className="reports-btn reports-btn--ghost"
             disabled={!data || !!exporting}
             onClick={() => void download('pdf')}
           >
-            PDF
+            <FileText size={15} /> PDF
           </button>
 
           <button
             type="button"
+            className="reports-btn reports-btn--ghost"
             disabled={!data || !!exporting}
             onClick={() => void download('excel')}
           >
-            Excel
+            <FileSpreadsheet size={15} /> Excel
           </button>
 
           <button
             type="button"
-            className="primary"
+            className="reports-btn reports-btn--primary"
             disabled={!data || !!exporting}
             onClick={() => void download('csv')}
           >
-            CSV de dispositivos
+            <Download size={15} /> CSV de dispositivos
           </button>
         </div>
       </header>
@@ -305,13 +359,13 @@ export function ReportsPage() {
       )}
 
       {exporting && (
-        <p role="status">
+        <p className="reports-status" role="status">
           Preparando exportación {exporting}…
         </p>
       )}
 
       {!data ? (
-        <article className="reports-panel">
+        <article className="reports-glass reports-placeholder">
           <p role="status">
             {loading
               ? 'Cargando información del backend…'
@@ -320,39 +374,84 @@ export function ReportsPage() {
         </article>
       ) : (
         <>
-          <p>
-            Alcance: Windows y Android. Los comandos
-            corresponden a los últimos 30 días.
-          </p>
+          <section className="reports-kpis" aria-label="Indicadores principales">
+            <KpiCard
+              icon={scope === 'android' ? Smartphone : Monitor}
+              label={scope === 'global' ? 'Dispositivos' : `Equipos ${scopeLabel}`}
+              value={platformDevices}
+              hint={`${data.fleet.managedDevices} administrados`}
+              tone="blue"
+              onOpen={() => navigate(links.devices)}
+              delay={0}
+            />
+            <KpiCard
+              icon={Wifi}
+              label="En línea"
+              value={data.fleet.onlineDevices}
+              hint={percent(data.fleet.onlineDevices, data.fleet.totalDevices) + ' de la flota'}
+              tone="green"
+              onOpen={() => navigate(links.devices)}
+              delay={1}
+            />
+            <KpiCard
+              icon={WifiOff}
+              label="Fuera de línea"
+              value={data.fleet.offlineDevices}
+              hint="Requieren revisión"
+              tone="amber"
+              onOpen={() => navigate(links.devices)}
+              delay={2}
+            />
+            <KpiCard
+              icon={ShieldCheck}
+              label="Conformes"
+              value={data.fleet.compliantDevices}
+              hint={`${data.fleet.nonCompliantDevices} no conformes`}
+              tone="violet"
+              onOpen={() => navigate(links.compliance)}
+              delay={3}
+            />
+            <KpiCard
+              icon={ShieldAlert}
+              label="Riesgo crítico"
+              value={data.security.criticalRiskDevices}
+              hint={`${data.security.highRiskDevices} en riesgo alto`}
+              tone="red"
+              onOpen={() => navigate(links.security)}
+              delay={4}
+            />
+          </section>
 
-          <section className="reports-stats">
-            {[
-              ['Dispositivos', data.fleet.totalDevices],
-              ['En línea', data.fleet.onlineDevices],
-              ['Fuera de línea', data.fleet.offlineDevices],
-              ['Conformes', data.fleet.compliantDevices],
-              [
-                'Score de seguridad',
-                `${data.security.averageComplianceScore}%`,
-              ],
-            ].map(([label, value]) => (
-              <article
-                key={label}
-                className="reports-stat"
-              >
-                <div>
-                  <span>{label}</span>
-                  <strong>{value}</strong>
-                </div>
-              </article>
-            ))}
+          <section className="reports-gauges">
+            <Gauge
+              label="Tasa de éxito de comandos"
+              value={data.commands.successRate}
+              caption={`${data.commands.successful} de ${data.commands.totalLast30Days} en 30 días`}
+              tone="green"
+              onOpen={() => navigate(links.commands)}
+            />
+            <Gauge
+              label="Score de seguridad"
+              value={data.security.averageComplianceScore}
+              caption={`${data.security.evaluatedDevices} equipos evaluados`}
+              tone="violet"
+              onOpen={() => navigate(links.security)}
+            />
+            <PlatformSplit
+              windows={data.fleet.windowsDevices}
+              android={data.fleet.androidDevices}
+              onOpen={platform =>
+                navigate(platform === 'windows' ? reportLinks('windows').devices : reportLinks('android').devices)
+              }
+            />
           </section>
 
           <div className="reports-grid">
-            {sections(data).slice(0, 3).map(group => (
+            {sections(data).slice(0, 3).map((group, index) => (
               <article
                 key={group.title}
-                className="reports-panel"
+                className="reports-glass reports-panel"
+                style={{ '--delay': `${index * 80}ms` } as CSSProperties}
               >
                 <header>
                   <strong>{group.title}</strong>
@@ -377,22 +476,27 @@ export function ReportsPage() {
             <Breakdown
               title="Sistemas operativos"
               items={data.operatingSystems}
+              onOpen={() => navigate(links.devices)}
             />
             <Breakdown
               title="Departamentos"
               items={data.departments}
+              onOpen={() => navigate(links.devices)}
             />
             <Breakdown
               title="Tipos de comando"
               items={data.commandTypes}
+              onOpen={() => navigate(links.commands)}
             />
           </div>
 
           <footer className="reports-generated">
-            Generado:{' '}
+            <Cpu size={13} /> Generado:{' '}
             {new Date(data.generatedAtUtc).toLocaleString()}.
-            PDF y Excel contienen el resumen y los desgloses;
-            CSV contiene los dispositivos.
+            Alcance de datos: Windows y Android; los comandos
+            corresponden a los últimos 30 días. PDF y Excel
+            contienen el resumen y los desgloses; CSV contiene
+            los dispositivos.
           </footer>
         </>
       )}
@@ -400,12 +504,164 @@ export function ReportsPage() {
   )
 }
 
+function percent(part: number, total: number) {
+  return total > 0 ? `${Math.round((part / total) * 100)}%` : '0%'
+}
+
+type Tone = 'blue' | 'green' | 'amber' | 'violet' | 'red'
+
+/** Inclinación 3D siguiendo el puntero (se anula con movimiento reducido). */
+function tilt(event: MouseEvent<HTMLElement>) {
+  const target = event.currentTarget
+  const rect = target.getBoundingClientRect()
+  const x = (event.clientX - rect.left) / rect.width - 0.5
+  const y = (event.clientY - rect.top) / rect.height - 0.5
+
+  target.style.setProperty('--rx', `${(-y * 8).toFixed(2)}deg`)
+  target.style.setProperty('--ry', `${(x * 10).toFixed(2)}deg`)
+  target.style.setProperty('--mx', `${((x + 0.5) * 100).toFixed(1)}%`)
+  target.style.setProperty('--my', `${((y + 0.5) * 100).toFixed(1)}%`)
+}
+
+function resetTilt(event: MouseEvent<HTMLElement>) {
+  event.currentTarget.style.setProperty('--rx', '0deg')
+  event.currentTarget.style.setProperty('--ry', '0deg')
+}
+
+function KpiCard({
+  icon: Icon,
+  label,
+  value,
+  hint,
+  tone,
+  onOpen,
+  delay,
+}: {
+  icon: typeof Monitor
+  label: string
+  value: number
+  hint: string
+  tone: Tone
+  onOpen: () => void
+  delay: number
+}) {
+  const shown = useCountUp(value)
+
+  return (
+    <button
+      type="button"
+      className={`reports-kpi reports-kpi--${tone}`}
+      style={{ '--delay': `${delay * 70}ms` } as CSSProperties}
+      onMouseMove={tilt}
+      onMouseLeave={resetTilt}
+      onClick={onOpen}
+      aria-label={`${label}: ${value}. Ver detalle`}
+    >
+      <span className="reports-kpi__glow" aria-hidden="true" />
+      <span className="reports-kpi__icon" aria-hidden="true">
+        <Icon size={18} />
+      </span>
+      <span className="reports-kpi__label">{label}</span>
+      <strong className="reports-kpi__value">{shown}</strong>
+      <span className="reports-kpi__hint">
+        {hint}
+        <ArrowUpRight size={13} aria-hidden="true" />
+      </span>
+    </button>
+  )
+}
+
+function Gauge({
+  label,
+  value,
+  caption,
+  tone,
+  onOpen,
+}: {
+  label: string
+  value: number
+  caption: string
+  tone: Tone
+  onOpen: () => void
+}) {
+  const clamped = Math.max(0, Math.min(100, value))
+  const shown = useCountUp(clamped)
+  const radius = 52
+  const circumference = 2 * Math.PI * radius
+
+  return (
+    <button
+      type="button"
+      className={`reports-glass reports-gauge reports-gauge--${tone}`}
+      onMouseMove={tilt}
+      onMouseLeave={resetTilt}
+      onClick={onOpen}
+      aria-label={`${label}: ${clamped}%. Ver detalle`}
+    >
+      <svg viewBox="0 0 128 128" aria-hidden="true">
+        <circle className="reports-gauge__track" cx="64" cy="64" r={radius} />
+        <circle
+          className="reports-gauge__value"
+          cx="64"
+          cy="64"
+          r={radius}
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - shown / 100)}
+        />
+      </svg>
+      <div className="reports-gauge__center">
+        <strong>{Math.round(shown)}%</strong>
+      </div>
+      <div className="reports-gauge__text">
+        <span>{label}</span>
+        <small>{caption}</small>
+      </div>
+    </button>
+  )
+}
+
+function PlatformSplit({
+  windows,
+  android,
+  onOpen,
+}: {
+  windows: number
+  android: number
+  onOpen: (platform: 'windows' | 'android') => void
+}) {
+  const total = Math.max(1, windows + android)
+  const windowsShare = (windows / total) * 100
+
+  return (
+    <article className="reports-glass reports-split">
+      <header>
+        <strong>Distribución por plataforma</strong>
+      </header>
+
+      <div className="reports-split__bar" aria-hidden="true">
+        <span style={{ width: `${windowsShare}%` }} />
+      </div>
+
+      <div className="reports-split__legend">
+        <button type="button" onClick={() => onOpen('windows')}>
+          <Monitor size={14} /> Windows <strong>{windows}</strong>
+        </button>
+        <button type="button" onClick={() => onOpen('android')}>
+          <Smartphone size={14} /> Android <strong>{android}</strong>
+        </button>
+      </div>
+    </article>
+  )
+}
+
 function Breakdown({
   title,
   items,
+  onOpen,
 }: {
   title: string
   items: ReportBreakdown[]
+  onOpen: () => void
 }) {
   const maximum = Math.max(
     1,
@@ -413,16 +669,24 @@ function Breakdown({
   )
 
   return (
-    <article className="reports-panel">
+    <article className="reports-glass reports-panel">
       <header>
         <strong>{title}</strong>
+        <button
+          type="button"
+          className="reports-link"
+          onClick={onOpen}
+          aria-label={`Ver detalle de ${title}`}
+        >
+          Ver <ArrowUpRight size={13} />
+        </button>
       </header>
 
       <div className="reports-breakdown">
         {!items.length ? (
           <p className="reports-empty">Sin datos.</p>
         ) : (
-          items.map(item => (
+          items.map((item, index) => (
             <div key={item.label}>
               <div>
                 <span>{item.label}</span>
@@ -434,6 +698,7 @@ function Breakdown({
                   style={{
                     width:
                       `${(item.value / maximum) * 100}%`,
+                    animationDelay: `${index * 60}ms`,
                   }}
                 />
               </div>

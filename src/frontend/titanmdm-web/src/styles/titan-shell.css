@@ -492,9 +492,20 @@
   display: none;
 }
 
+/*
+ * Contraído: el botón sigue visible (ahora "Expandir menú") debajo del
+ * logo. Antes se ocultaba y no había forma de volver a expandir el menú.
+ */
+.sidebar--collapsed
+.sidebar__brand {
+  flex-direction: column;
+  gap: 10px;
+}
+
 .sidebar--collapsed
 .sidebar__collapse {
-  display: none;
+  display: grid;
+  margin-left: 0;
 }
 
 .sidebar--collapsed
