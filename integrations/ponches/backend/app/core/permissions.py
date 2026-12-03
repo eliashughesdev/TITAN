@@ -166,6 +166,11 @@ def resolve_operations(
     # Una lista vacía de permisos delegados significa
     # cero permisos: nunca recurrir a un rol predeterminado.
     if user.get("source") == "titan":
+        # "manage" = administrador de Ponches en TitanMDM (incluye
+        # SuperAdmin): acceso total aunque la lista llegue incompleta.
+        if user.get("role") == "admin":
+            return list(ALL_OPERATIONS)
+
         return normalize_operations(
             user.get("operations", [])
         )

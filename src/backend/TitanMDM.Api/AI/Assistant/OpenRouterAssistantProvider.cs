@@ -74,16 +74,92 @@ public sealed class OpenRouterAssistantProvider
             stopwatch.ElapsedMilliseconds);
     }
 
+    /// <summary>
+    /// Tiempo máximo para el modelo principal antes de pasar al modelo
+    /// de respaldo. Los modelos gratuitos grandes a veces no responden o
+    /// devuelven 429; sin respaldo, Titan se quedaba sin contestar.
+    /// </summary>
+    public static readonly TimeSpan PrimaryAttemptBudget =
+        TimeSpan.FromSeconds(40);
+
     public async Task<AssistantProviderResponse> CompleteAsync(
         AssistantProviderRequest request,
         CancellationToken cancellationToken = default)
     {
-        var model =
+        var primary =
             string.IsNullOrWhiteSpace(
                 request.Model)
                 ? _options.ResolveAssistantModel()
                 : request.Model;
 
+        var fallback =
+            FallbackModel(primary);
+
+        if (fallback is null)
+        {
+            return await CompleteWithAsync(
+                primary,
+                request,
+                cancellationToken);
+        }
+
+        using var attempt =
+            CancellationTokenSource.CreateLinkedTokenSource(
+                cancellationToken);
+
+        attempt.CancelAfter(
+            PrimaryAttemptBudget);
+
+        try
+        {
+            var response =
+                await CompleteWithAsync(
+                    primary,
+                    request,
+                    attempt.Token);
+
+            if (!string.IsNullOrWhiteSpace(
+                    response.Content))
+            {
+                return response;
+            }
+        }
+        catch (Exception exception)
+            when (!cancellationToken.IsCancellationRequested &&
+                  exception is OperationCanceledException
+                      or OpenRouterUnavailableException
+                      or HttpRequestException)
+        {
+            // Se intenta con el modelo de respaldo.
+        }
+
+        return await CompleteWithAsync(
+            fallback,
+            request,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Modelo de respaldo: el modelo general de OpenRouter (por defecto
+    /// "openrouter/free", que elige un modelo gratuito disponible), si es
+    /// distinto del principal.
+    /// </summary>
+    public string? FallbackModel(string primary)
+    {
+        var candidate =
+            _options.Model?.Trim();
+
+        return string.IsNullOrWhiteSpace(candidate) ||
+               string.Equals(candidate, primary, StringComparison.OrdinalIgnoreCase)
+            ? null
+            : candidate;
+    }
+
+    private async Task<AssistantProviderResponse> CompleteWithAsync(
+        string model,
+        AssistantProviderRequest request,
+        CancellationToken cancellationToken)
+    {
         var content =
             await _ai.CompleteAsync(
                 new OpenRouterRequest(

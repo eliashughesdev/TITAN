@@ -115,6 +115,13 @@ public sealed class AssistantPrincipalResolver
             .ToListAsync(
                 cancellationToken);
 
+        // SuperAdmin tiene acceso total: el asistente nunca se le
+        // restringe aunque falte su registro de habilitación.
+        if (roles.Any(PermissionCatalog.IsSuperAdminRole))
+        {
+            assistantEnabled = true;
+        }
+
         return new AssistantPrincipal(
             organizationId,
             userId,

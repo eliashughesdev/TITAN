@@ -53,8 +53,9 @@ public sealed class AssistantOptions
     public int TitleMaxLength { get; set; } =
         80;
 
+    // Cubre el modelo principal y, si no responde, el de respaldo.
     public int RequestTimeoutSeconds { get; set; } =
-        60;
+        120;
 
     public double Temperature { get; set; } =
         0.15;

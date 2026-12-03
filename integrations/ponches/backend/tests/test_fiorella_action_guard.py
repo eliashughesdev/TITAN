@@ -124,3 +124,22 @@ def test_respuesta_de_consulta_no_requiere_exportacion() -> None:
     records = [{"tool": "search_punches", "result": {"ok": True}}]
     assert not evaluate("Encontré 3 ponches de Juan hoy.", records).phantom
     assert not evaluate("He revisado los registros: hay 3 ponches.", records).phantom
+
+
+def test_administrador_de_titan_tiene_todas_las_operaciones() -> None:
+    """SuperAdmin / administrador de Ponches en TitanMDM: sin restricciones."""
+    from app.core.permissions import ALL_OPERATIONS, has_permission, resolve_operations
+
+    admin = {"source": "titan", "role": "admin", "operations": []}
+
+    assert set(resolve_operations(admin)) == set(ALL_OPERATIONS)
+    assert has_permission(admin, "reports.export")
+
+
+def test_delegado_de_titan_solo_tiene_lo_delegado() -> None:
+    from app.core.permissions import has_permission
+
+    delegate = {"source": "titan", "role": "delegate", "operations": ["attendance.read"]}
+
+    assert has_permission(delegate, "attendance.read")
+    assert not has_permission(delegate, "reports.export")
