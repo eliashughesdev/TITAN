@@ -71,7 +71,9 @@ fun TitanLauncherScreen(
     wallpaper: ImageBitmap? = null,
     logo: ImageBitmap? = null,
     syncStatus: String = "Sin sincronizar",
-    deviceStatus: TitanDeviceStatus = TitanDeviceStatus()
+    deviceStatus: TitanDeviceStatus = TitanDeviceStatus(),
+    enrollment: EnrollmentDiagnostics? = null,
+    onEnroll: () -> Unit = {}
 ) {
     val primaryColor = policyColor(policy.primaryColor, TitanGreen)
     val backgroundColor = policyColor(policy.backgroundColor, TitanDark)
@@ -143,7 +145,7 @@ fun TitanLauncherScreen(
 
                 policy.isLabProfile -> LabStandby(primaryColor)
 
-                else -> AwaitingPolicy(primaryColor)
+                else -> AwaitingPolicy(primaryColor, enrollment, onEnroll)
             }
 
             if (!policy.resourceError.isNullOrBlank() &&
@@ -351,7 +353,11 @@ private fun StatusBanner(text: String, color: Color) {
 }
 
 @Composable
-private fun AwaitingPolicy(primaryColor: Color) {
+private fun AwaitingPolicy(
+    primaryColor: Color,
+    enrollment: EnrollmentDiagnostics? = null,
+    onEnroll: () -> Unit = {}
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = TitanSurface),
@@ -367,18 +373,47 @@ private fun AwaitingPolicy(primaryColor: Color) {
             CircularProgressIndicator(color = primaryColor)
 
             Text(
-                text = "Esperando configuración administrada",
+                text = enrollment?.title ?: "Esperando configuración administrada",
                 color = Color.White,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center
             )
 
             Text(
-                text = "El administrador todavía no ha publicado un perfil de Titan Launcher para este dispositivo.",
+                text = enrollment?.detail
+                    ?: "El administrador todavía no ha publicado un perfil de Titan Launcher para este dispositivo.",
                 color = TitanMuted,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center
             )
+
+            enrollment?.server?.let { server ->
+                Text(
+                    text = "Servidor: $server",
+                    color = TitanMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            enrollment?.lastError?.takeIf { enrollment.attempts > 0 }?.let { error ->
+                Text(
+                    text = "Último error (${enrollment.attempts} intentos): $error",
+                    color = Color(0xFFFFB4A8),
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            if (enrollment?.canEnrollManually == true) {
+                androidx.compose.material3.Button(
+                    onClick = onEnroll,
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = primaryColor)
+                ) {
+                    Text("Inscribir este equipo")
+                }
+            }
         }
     }
 }

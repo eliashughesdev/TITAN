@@ -4,6 +4,7 @@ import {
   buildFactoryProvisioningPayload,
   factoryProvisioningErrors,
   type FactoryProvisioningInput,
+  unreachableServerReason,
 } from './factoryProvisioningQr'
 
 const input: FactoryProvisioningInput = {
@@ -58,5 +59,23 @@ describe('QR de aprovisionamiento de fábrica', () => {
     expect(factoryProvisioningErrors({ ...input, wifiSsid: 'Café' }).join(' ')).toMatch(/ASCII/)
     expect(factoryProvisioningErrors({ ...input, info: { ...input.info, downloadUrl: 'http://x/app.apk' } }))
       .toContain('La URL del APK debe ser https.')
+  })
+})
+
+describe('servidor alcanzable desde la handheld', () => {
+  it.each([
+    'http://localhost:3020/',
+    'http://127.0.0.1:8020/',
+    'https://titanmdm.local/',
+  ])('rechaza %s', serverUrl => {
+    expect(unreachableServerReason(serverUrl)).toMatch(/172\.21\.20\.14/)
+  })
+
+  it.each([
+    'http://172.21.20.14:8020/',
+    'http://172.21.20.14:3020/',
+    'https://mdm.cesariglesias.com.do/',
+  ])('acepta %s', serverUrl => {
+    expect(unreachableServerReason(serverUrl)).toBeNull()
   })
 })

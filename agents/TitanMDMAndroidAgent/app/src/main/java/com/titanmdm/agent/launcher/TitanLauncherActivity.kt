@@ -59,6 +59,7 @@ class TitanLauncherActivity : ComponentActivity() {
     private var autoInstallJob: Job? = null
     private var policyOrigin = TitanLauncherPolicyOrigin.None
     private var deviceStatus by mutableStateOf(TitanDeviceStatus())
+    private var enrollment by mutableStateOf<EnrollmentDiagnostics?>(null)
 
     private val deviceStatusReceiver =
         object : BroadcastReceiver() {
@@ -118,7 +119,9 @@ class TitanLauncherActivity : ComponentActivity() {
                     wallpaper = wallpaper,
                     logo = logo,
                     syncStatus = syncStatus,
-                    deviceStatus = deviceStatus
+                    deviceStatus = deviceStatus,
+                    enrollment = enrollment,
+                    onEnroll = ::openEnrollment
                 )
             }
         }
@@ -175,7 +178,35 @@ class TitanLauncherActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        refreshEnrollment()
         syncLockTask()
+    }
+
+    private fun refreshEnrollment() {
+        lifecycleScope.launch {
+            enrollment = withContext(Dispatchers.IO) {
+                try {
+                    EnrollmentDiagnostics.of(this@TitanLauncherActivity)
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        }
+    }
+
+    /**
+     * Abre la inscripción manual del agente (credencial por escáner o a
+     * mano) cuando la inscripción por QR no se completó.
+     */
+    private fun openEnrollment() {
+        runCatching {
+            startActivity(
+                Intent(this, com.titanmdm.agent.MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }.onFailure {
+            Toast.makeText(this, "No se pudo abrir TitanMDM Agent.", Toast.LENGTH_LONG).show()
+        }
     }
 
     /**
@@ -250,6 +281,7 @@ class TitanLauncherActivity : ComponentActivity() {
 
         homeStatus = readHomeStatus()
         deviceStatus = TitanDeviceStatus.read(this)
+        refreshEnrollment()
     }
 
     /**

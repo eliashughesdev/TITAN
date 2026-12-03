@@ -9,6 +9,7 @@ import {
   buildFactoryProvisioningPayload,
   factoryProvisioningErrors,
   type WifiSecurityType,
+  unreachableServerReason,
 } from '../utils/factoryProvisioningQr'
 
 // Misma clave que el QR del agente: el servidor se escribe una sola vez.
@@ -32,7 +33,13 @@ const browserTimeZone = () => {
 export function AndroidFactoryProvisioningQr({ token, policyName }: { token: string; policyName?: string | null }) {
   const [info, setInfo] = useState<AndroidProvisioningInfo | null>(null)
   const [infoError, setInfoError] = useState<string | null>(null)
-  const [server, setServer] = useState(() => window.localStorage.getItem(SERVER_STORAGE_KEY) ?? window.location.origin)
+  // Si la consola se abrió en el propio servidor (localhost) no se propone
+  // esa dirección: la handheld no la alcanzaría.
+  const [server, setServer] = useState(() => {
+    const stored = window.localStorage.getItem(SERVER_STORAGE_KEY)
+    if (stored) return stored
+    return unreachableServerReason(window.location.origin) ? '' : window.location.origin
+  })
   const [ssid, setSsid] = useState(() => window.localStorage.getItem(SSID_STORAGE_KEY) ?? '')
   const [password, setPassword] = useState('')
   const [security, setSecurity] = useState<WifiSecurityType>('WPA')

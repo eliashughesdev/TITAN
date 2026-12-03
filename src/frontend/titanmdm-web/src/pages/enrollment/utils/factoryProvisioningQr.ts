@@ -31,6 +31,8 @@ export function factoryProvisioningErrors(input: FactoryProvisioningInput): stri
   if (!input.info.signatureChecksum) errors.push('Falta el checksum de firma del APK del agente.')
   if (!/^https:\/\//.test(input.info.downloadUrl)) errors.push('La URL del APK debe ser https.')
   if (!input.serverUrl) errors.push('Indique la URL del servidor que verá el dispositivo.')
+  const unreachable = unreachableServerReason(input.serverUrl)
+  if (unreachable) errors.push(unreachable)
   if (!input.enrollmentToken) errors.push('Genere una credencial para incluir el token.')
 
   const ssid = input.wifiSsid?.trim() ?? ''
@@ -75,4 +77,30 @@ export function buildFactoryProvisioningPayload(input: FactoryProvisioningInput)
   }
 
   return JSON.stringify(payload)
+}
+
+/**
+ * Direcciones que una handheld no alcanza: localhost (es el propio equipo)
+ * y nombres .local (Android no los resuelve sin mDNS). Con ellas el agente
+ * se instala pero nunca se inscribe y el launcher queda esperando.
+ */
+export function unreachableServerReason(serverUrl: string): string | null {
+  if (!serverUrl) return null
+
+  let host: string
+  try {
+    host = new URL(serverUrl).hostname.toLowerCase()
+  } catch {
+    return null
+  }
+
+  if (host === 'localhost' || host === '::1' || host === '[::1]' || host.startsWith('127.') || host === '0.0.0.0') {
+    return 'El servidor no puede ser localhost: use la IP del servidor en la red de las handhelds (por ejemplo http://172.21.20.14:8020).'
+  }
+
+  if (host.endsWith('.local')) {
+    return 'Android no resuelve nombres .local: use la IP del servidor (por ejemplo http://172.21.20.14:8020).'
+  }
+
+  return null
 }
