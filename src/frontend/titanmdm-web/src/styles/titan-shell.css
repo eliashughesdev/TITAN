@@ -166,28 +166,9 @@
   display: grid;
   place-items: center;
 
-  border-radius: 13px;
-
-  color: #fff;
-
-  background:
-    linear-gradient(
-      135deg,
-      #617cff,
-      #4262e8
-    );
-
-  font-size: 20px;
-  font-weight: 800;
-
-  box-shadow:
-    0 10px 24px
-    rgba(
-      67,
-      99,
-      231,
-      0.3
-    );
+  /* Logo SVG (components/brand/TitanLogo). */
+  filter:
+    drop-shadow(0 8px 16px rgba(36, 83, 214, 0.38));
 }
 
 .sidebar__brand-text {

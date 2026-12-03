@@ -32,6 +32,7 @@ import {
 import {
   useWorkspace,
 } from '../../workspace/WorkspaceContext'
+import { TitanLogo } from '../brand/TitanLogo'
 
 interface Props {
   collapsed: boolean
@@ -298,7 +299,7 @@ export function Sidebar({
         <div
           className="sidebar__brand-mark"
         >
-          T
+          <TitanLogo size={42} />
         </div>
 
         {!collapsed && (

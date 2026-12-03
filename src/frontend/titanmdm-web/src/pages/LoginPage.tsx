@@ -38,14 +38,14 @@ import { getMessage } from './login/titanLoginMessages'
 import {
   prefersReducedMotion,
   supportsWebGL,
-} from './login/titan3d/stageLayout'
-import type { TitanStageMode } from './login/titan3d/titanPoses'
+} from '../components/titan3d/webgl'
+import type { TitanStageMode } from '../components/titan3d/titanPoses'
 
 import './LoginPage.css'
 
 // three.js solo se descarga si el equipo puede usar el escenario 3D.
 const TitanLoginStage = lazy(
-  () => import('./login/titan3d/TitanLoginStage'),
+  () => import('./login/TitanLoginStage'),
 )
 
 interface LocationState {

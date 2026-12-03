@@ -9,7 +9,7 @@ import {
 import { useOptionalWorkspace } from '../../workspace/WorkspaceContext'
 import { isTitanExcluded, resolveTitanTheme } from '../config/titanTheme'
 import { useTitanPresence } from '../hooks/useTitanPresence'
-import { TitanAvatarCanvas } from './TitanAvatarCanvas'
+import { TitanAvatar } from './TitanAvatar'
 import { TitanSpeechBubble } from './TitanSpeechBubble'
 import { TitanPreferencesPanel } from './TitanPreferencesPanel'
 import { TitanAgentChatPanel } from './TitanAgentChatPanel'
@@ -44,6 +44,28 @@ const ASSISTANT_PRIORITIES: ReadonlySet<string> = new Set([
 const DOCK_SPRING: Transition = { type: 'spring', stiffness: 170, damping: 22, mass: 0.9 }
 
 type DockMode = 'active' | 'translucent' | 'hidden'
+
+const DEBUG_ANIMATIONS: readonly TitanAnimationState[] = [
+  'idle',
+  'thinking',
+  'talking',
+  'pointing',
+  'success',
+  'warning',
+  'error',
+  'sleeping',
+]
+
+/** Solo en desarrollo: ?titanAvatar=thinking fija el gesto para revisarlo. */
+function readDebugAnimation(): TitanAnimationState | null {
+  if (!import.meta.env.DEV) {
+    return null
+  }
+
+  const value = new URLSearchParams(window.location.search).get('titanAvatar')
+
+  return DEBUG_ANIMATIONS.find(animation => animation === value) ?? null
+}
 
 function readMinimized(): boolean {
   try {
@@ -159,12 +181,13 @@ export function TitanAssistant() {
         : 'active'
 
   const avatarAnimation: TitanAnimationState =
-    ASSISTANT_PRIORITIES.has(runtime.priority) &&
+    readDebugAnimation() ??
+    (ASSISTANT_PRIORITIES.has(runtime.priority) &&
     EXPRESSIVE_ANIMATIONS.has(runtime.animation)
       ? runtime.animation
       : preferences.doNotDisturb
         ? 'sleeping'
-        : 'idle'
+        : 'idle')
 
   const transition: Transition = preferences.reducedMotion ? { duration: 0 } : DOCK_SPRING
 
@@ -209,11 +232,12 @@ export function TitanAssistant() {
             whileTap={preferences.reducedMotion ? undefined : { scale: 0.94 }}
             onClick={() => setMinimizedPersisted(false)}
           >
-            <TitanAvatarCanvas
+            <TitanAvatar
               animation={avatarAnimation}
               variant="head"
               followPointer={preferences.followPointer}
               reducedMotion={preferences.reducedMotion}
+              led={theme.led}
             />
           </motion.button>
         ) : (
@@ -263,10 +287,11 @@ export function TitanAssistant() {
               transition={transition}
               onClick={() => (chatOpen ? setChatOpen(false) : openChat())}
             >
-              <TitanAvatarCanvas
+              <TitanAvatar
                 animation={avatarAnimation}
                 followPointer={preferences.followPointer}
                 reducedMotion={preferences.reducedMotion}
+                led={theme.led}
               />
             </motion.button>
           </motion.div>

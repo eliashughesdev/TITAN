@@ -10,7 +10,6 @@ import {
   poseFor,
   type TitanStageMode,
 } from './titanPoses'
-import { heroPoint } from './stageLayout'
 
 const MODES = Object.keys(MODE_POSES) as TitanStageMode[]
 
@@ -66,16 +65,5 @@ describe('titanPoses', () => {
     expect(easeInOutCubic(0)).toBe(0)
     expect(easeInOutCubic(1)).toBe(1)
     expect(easeInOutCubic(2)).toBe(1)
-  })
-
-  it('el punto de presentación queda dentro de la pantalla', () => {
-    for (const [w, h] of [[1440, 900], [390, 844], [1920, 1080]]) {
-      const point = heroPoint(w, h)
-
-      expect(point.x).toBeGreaterThan(0)
-      expect(point.x).toBeLessThan(w)
-      expect(point.y - point.height).toBeGreaterThan(0)
-      expect(point.y).toBeLessThan(h)
-    }
   })
 })

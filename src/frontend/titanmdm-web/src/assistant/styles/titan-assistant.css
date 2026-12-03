@@ -788,3 +788,35 @@ input:checked
     overflow-y: auto;
   }
 }
+
+/* ============================================================
+   Titan 3D (mismo modelo que el login)
+   ============================================================ */
+
+/* El canvas es más grande que el botón para que los brazos no se corten
+   al gesticular; no captura el puntero (el botón sigue recibiendo clics).
+   El encuadre (TitanAvatar3D, FITS.full) asume estas medidas. */
+.titan-avatar-3d {
+  position: absolute;
+  pointer-events: none;
+}
+
+.titan-avatar-3d * {
+  pointer-events: none !important;
+}
+
+.titan-avatar-3d--full {
+  top: -30px;
+  right: -18px;
+  bottom: 0;
+  left: -58px;
+
+  filter: drop-shadow(0 10px 14px rgba(10, 31, 92, 0.22));
+}
+
+.titan-avatar-3d--head {
+  inset: 0;
+
+  border-radius: 50%;
+  overflow: hidden;
+}

@@ -3,7 +3,7 @@ import { motion } from 'motion/react'
 
 import { TitanAvatarCanvas } from '../../assistant/components/TitanAvatarCanvas'
 import { FIORELLA_SPRITES } from './introAssets'
-import { heroPoint, isNarrowStage } from './titan3d/stageLayout'
+import { heroPoint, isNarrowStage } from './stageLayout'
 
 import '../../assistant/styles/titan-assistant.css'
 import './TitanAssistantsIntro.css'

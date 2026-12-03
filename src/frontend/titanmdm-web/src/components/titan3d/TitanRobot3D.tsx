@@ -8,6 +8,7 @@ import {
   FLIGHT_POSE,
   LAUNCH_TIMELINE,
   LED_COLORS,
+  NEUTRAL_LED_MODES,
   dampPose,
   easeInOutCubic,
   easeOutBack,
@@ -17,7 +18,6 @@ import {
   type Pose,
   type TitanStageMode,
 } from './titanPoses'
-import type { StagePoint } from './stageLayout'
 
 /*
  * Titan humanoide construido por código (sin modelos externos).
@@ -33,6 +33,15 @@ import type { StagePoint } from './stageLayout'
 
 export const ROBOT_HEIGHT = 2.08
 
+export interface StagePoint {
+  /** Centro horizontal en px del canvas. */
+  x: number
+  /** Línea de los pies en px del canvas. */
+  y: number
+  /** Altura deseada del robot en px. */
+  height: number
+}
+
 export interface TitanRobotInput {
   mode: TitanStageMode
   modeSince: number
@@ -43,6 +52,14 @@ export interface TitanRobotInput {
   anchor: () => StagePoint | null
   hero: () => StagePoint
   pointer: { x: number; y: number; active: boolean }
+  /**
+   * Encuadre dentro de un canvas propio (asistente de la consola), en
+   * fracciones del alto del canvas: `feet` = línea de los pies y
+   * `height` = alto del robot. Si se indica, ignora anchor/hero.
+   */
+  fit?: { feet: number; height: number; x?: number }
+  /** Color LED del módulo activo para los estados neutrales. */
+  led?: string
 }
 
 function makeRadialTexture(
@@ -291,7 +308,9 @@ function stepTitan(
   target.shRZ += Math.sin(t * 1.15) * 0.015 * calm
   target.thrust += Math.sin(t * 23) * 0.06 * calm
 
-  if (data.mode === 'idle' && data.pointer.active) {
+  const follows = data.mode === 'idle' || data.mode === 'talking'
+
+  if (follows && data.pointer.active) {
     target.headY += THREE.MathUtils.clamp(data.pointer.x, -1, 1) * 0.42
     target.headX += THREE.MathUtils.clamp(data.pointer.y, -1, 1) * 0.22
     target.spineY += THREE.MathUtils.clamp(data.pointer.x, -1, 1) * 0.08
@@ -336,6 +355,38 @@ function stepTitan(
     target.gripR = 0
   }
 
+  if (data.mode === 'talking') {
+    // Gesticula al hablar y el LED late con la voz.
+    target.elR += Math.sin(t * 5.2) * 0.28 * calm
+    target.shRZ += Math.sin(t * 2.6) * 0.12 * calm
+    target.headX += Math.sin(t * 3.4) * 0.05 * calm
+    target.glow = 0.8 + Math.abs(Math.sin(t * 11)) * 0.2
+  }
+
+  if (data.mode === 'thinking') {
+    target.headZ += Math.sin(t * 1.3) * 0.06 * calm
+    target.gripR += Math.sin(t * 6) * 0.15 * calm
+    target.glow = 0.7 + Math.sin(t * 4) * 0.15
+  }
+
+  if (data.mode === 'pointing') {
+    target.shLZ += Math.sin(t * 3) * 0.05 * calm
+    target.headY += Math.sin(t * 1.5) * 0.06 * calm
+  }
+
+  if (data.mode === 'warning' && elapsed < 900) {
+    const fade = 1 - elapsed / 900
+    target.wrL += Math.sin(t * 16) * 0.3 * fade * calm
+    target.wrR -= Math.sin(t * 16) * 0.3 * fade * calm
+  }
+
+  if (data.mode === 'sleeping') {
+    // Respiración lenta; el bobbing normal se compensa.
+    target.rootY -= Math.sin(t * 1.7) * 0.02 * calm
+    target.spineX += Math.sin(t * 0.7) * 0.03 * calm
+    target.headX += Math.sin(t * 0.7) * 0.04 * calm
+  }
+
   if (data.mode === 'intro') {
     target.glow = 0.85 + Math.sin(t * 13) * 0.15 * calm
     target.headX += Math.sin(t * 3.1) * 0.04 * calm
@@ -371,7 +422,14 @@ function stepTitan(
   const toScale = (pxHeight: number) =>
     (pxHeight * (viewport.height / size.height)) / ROBOT_HEIGHT
 
-  const anchor = data.anchor()
+  const framed = data.fit
+    ? {
+        x: size.width * (data.fit.x ?? 0.5),
+        y: size.height * data.fit.feet,
+        height: size.height * data.fit.height,
+      }
+    : null
+  const anchor = framed ?? data.anchor()
   const hero = data.hero()
   const start = anchor ?? hero
 
@@ -382,7 +440,7 @@ function stepTitan(
   let turn = 0
   let lift = 0
 
-  if (data.mode === 'launch' || data.mode === 'intro') {
+  if (!framed && (data.mode === 'launch' || data.mode === 'intro')) {
     const hx = toWorldX(hero.x)
     const hy = toWorldY(hero.y)
     const hs = toScale(hero.height)
@@ -463,7 +521,11 @@ function stepTitan(
   }
 
   // Color de los LED según el estado, con transición suave.
-  ctx.tmpColor.set(LED_COLORS[data.mode])
+  ctx.tmpColor.set(
+    data.led && NEUTRAL_LED_MODES.has(data.mode)
+      ? data.led
+      : LED_COLORS[data.mode],
+  )
   ctx.ledColor.lerp(ctx.tmpColor, 1 - Math.exp(-6 * delta))
   m.led.color.copy(ctx.ledColor).multiplyScalar(0.45 + p.glow * 0.75)
   m.glow.color.copy(ctx.ledColor)
@@ -483,7 +545,8 @@ function stepTitan(
   if (r.shadow) {
     const airborne = data.mode === 'launch' && elapsed > LAUNCH_TIMELINE.crouchEnd
     const sm = r.shadow as THREE.Sprite
-    const target = airborne || data.mode === 'intro' ? 0 : 1 - THREE.MathUtils.clamp(p.rootY * 2, 0, 0.6)
+    const offFrame = framed !== null && framed.y > size.height
+    const target = airborne || offFrame || data.mode === 'intro' ? 0 : 1 - THREE.MathUtils.clamp(p.rootY * 2, 0, 0.6)
     sm.material.opacity += (target - sm.material.opacity) * (1 - Math.exp(-10 * delta))
   }
 

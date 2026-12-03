@@ -66,6 +66,12 @@ export type TitanStageMode =
   | 'success'
   | 'launch'
   | 'intro'
+  // Estados del asistente dentro de la consola.
+  | 'thinking'
+  | 'talking'
+  | 'warning'
+  | 'pointing'
+  | 'sleeping'
 
 export const BASE_POSE: Pose = {
   rootY: 0.05,
@@ -206,7 +212,89 @@ export const MODE_POSES: Record<TitanStageMode, Partial<Pose>> = {
     glow: 1,
     thrust: 0.45,
   },
+  thinking: {
+    // Mano al mentón (resuelto por cinemática) y mirada hacia arriba.
+    headX: -0.18,
+    headZ: 0.14,
+    shRX: -1.223,
+    shRY: -1.058,
+    shRZ: 0.036,
+    elR: -1.854,
+    wrR: 0.2,
+    gripR: 0.75,
+    shLX: -0.25,
+    shLZ: 0.45,
+    elL: -1.45,
+    gripL: 0.6,
+    glow: 0.85,
+  },
+  talking: {
+    headX: -0.04,
+    shRX: -0.65,
+    shRZ: 0.3,
+    elR: -1.15,
+    wrR: -0.2,
+    gripR: 0,
+    shLX: -0.25,
+    shLZ: -0.2,
+    elL: -0.7,
+    gripL: 0.2,
+    glow: 1,
+  },
+  warning: {
+    // Palmas al frente: "cuidado".
+    headX: 0.06,
+    shLX: -1.05,
+    shLZ: -0.3,
+    elL: -1.35,
+    wrL: -0.6,
+    shRX: -1.05,
+    shRZ: 0.3,
+    elR: -1.35,
+    wrR: -0.6,
+    gripL: 0,
+    gripR: 0,
+    glow: 0.95,
+  },
+  pointing: {
+    // Señala hacia el contenido (izquierda de la pantalla).
+    headY: -0.38,
+    spineY: -0.12,
+    shLX: -0.3,
+    shLZ: -1.45,
+    elL: -0.08,
+    gripL: 0.7,
+    shRX: 0.05,
+    shRZ: 0.2,
+    glow: 1,
+  },
+  sleeping: {
+    rootY: 0.0,
+    headX: 0.42,
+    headZ: 0.1,
+    spineX: 0.14,
+    shLZ: -0.06,
+    shRZ: 0.06,
+    elL: -0.15,
+    elR: -0.15,
+    eyeOpen: 0.06,
+    glow: 0.18,
+    thrust: 0.08,
+  },
 }
+
+/** Estados en los que el LED toma el color del módulo activo. */
+export const NEUTRAL_LED_MODES: ReadonlySet<TitanStageMode> = new Set([
+  'idle',
+  'email',
+  'password',
+  'launch',
+  'intro',
+  'thinking',
+  'talking',
+  'pointing',
+  'sleeping',
+])
 
 /** Pose agachada que prepara el salto hacia el centro. */
 export const CROUCH_POSE: Partial<Pose> = {
@@ -320,6 +408,11 @@ export const LED_COLORS: Record<TitanStageMode, string> = {
   success: '#3fe0a5',
   launch: '#5cc8ff',
   intro: '#5cc8ff',
+  thinking: '#5cc8ff',
+  talking: '#5cc8ff',
+  warning: '#ffb547',
+  pointing: '#5cc8ff',
+  sleeping: '#5cc8ff',
 }
 
 export function easeInOutCubic(t: number): number {
