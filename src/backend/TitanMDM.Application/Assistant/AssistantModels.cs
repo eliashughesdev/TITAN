@@ -265,4 +265,6 @@ public sealed record AssistantModuleInfo(
     string Purpose,
     bool Available,
     IReadOnlyList<string> Guide,
-    IReadOnlyList<string> Suggestions);
+    IReadOnlyList<string> Suggestions,
+    string? Workspace = null,
+    string? WorkspaceTitle = null);

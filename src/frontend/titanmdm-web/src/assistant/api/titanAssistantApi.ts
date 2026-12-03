@@ -25,6 +25,8 @@ export interface TitanModuleInfo {
   available: boolean
   guide: string[]
   suggestions: string[]
+  workspace?: string | null
+  workspaceTitle?: string | null
 }
 
 export interface TitanCapabilities {
@@ -209,6 +211,7 @@ export const titanAssistantApi = {
 
     if (context?.module) params.module = context.module
     if (context?.workspace) params.workspace = context.workspace
+    if (context?.route) params.route = context.route
 
     const { data } =
       Object.keys(params).length > 0

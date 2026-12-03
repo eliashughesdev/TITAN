@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { resolvePageContext } from './titanPageModule'
+import {
+  resolvePageContext,
+  titanRouteOf,
+} from './titanPageModule'
 
 describe('resolvePageContext', () => {
   it.each([
-    ['/', 'dashboard'],
+    ['/', 'home'],
     ['/dashboard', 'dashboard'],
     ['/devices', 'devices'],
     ['/helpdesk', 'helpdesk'],
@@ -34,6 +37,29 @@ describe('resolvePageContext', () => {
       entityType: 'device',
       entityId: 'd-1',
     })
+  })
+
+  it('Inicio no es el Dashboard', () => {
+    expect(resolvePageContext('/').module).toBe('home')
+    expect(resolvePageContext('/dashboard', '?workspace=windows').module).toBe('dashboard')
+  })
+
+  it('reconoce la sección de Inventario', () => {
+    const page = resolvePageContext('/inventory', '?section=assets')
+
+    expect(page).toEqual({
+      pathname: '/inventory',
+      module: 'inventory',
+      section: 'assets',
+    })
+    expect(titanRouteOf(page)).toBe('/inventory/assets')
+  })
+
+  it('descarta secciones con caracteres no válidos', () => {
+    const page = resolvePageContext('/inventory', '?section=<x>')
+
+    expect(page.section).toBeUndefined()
+    expect(titanRouteOf(page)).toBe('/inventory')
   })
 
   it('nunca confunde inventario o Android con mesa de ayuda', () => {

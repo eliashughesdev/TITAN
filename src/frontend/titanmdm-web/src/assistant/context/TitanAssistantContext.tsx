@@ -58,6 +58,7 @@ export interface TitanPageContext {
   pathname: string
 
   module:
+    | 'home'
     | 'dashboard'
     | 'devices'
     | 'device-detail'
@@ -93,6 +94,9 @@ export interface TitanPageContext {
     | 'policy'
 
   entityId?: string
+
+  /** Sección dentro del módulo (p. ej. Inventario › Activos). */
+  section?: string
 }
 
 export interface TitanUserContext {
@@ -373,8 +377,9 @@ export function TitanAssistantProvider({
       () =>
         resolvePageContext(
           location.pathname,
+          location.search,
         ),
-      [location.pathname],
+      [location.pathname, location.search],
     )
 
   const user =

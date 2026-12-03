@@ -125,6 +125,58 @@ public sealed class PonchesController : ControllerBase
             "ai.fiorella.view");
     }
 
+    /*
+     * Descarga de los Excel que genera Fiorella (export_punches_excel).
+     * Antes no existía esta ruta: Fiorella generaba el archivo en el
+     * servidor pero el navegador nunca lo recibía. Solo nombres que el
+     * propio generador produce (.xlsx sin rutas) y permiso de exportar.
+     */
+    [HttpGet("fiorella/files/{filename}")]
+    public Task<IActionResult> FiorellaFile(
+        string filename,
+        CancellationToken cancellationToken)
+    {
+        if (!IsFiorellaExportName(filename))
+        {
+            return Task.FromResult<IActionResult>(
+                BadRequest(
+                    new
+                    {
+                        code =
+                            "PONCHES_INVALID_FILE",
+
+                        message =
+                            "Nombre de archivo no válido."
+                    }));
+        }
+
+        return ForwardAsync(
+            route:
+                "/api/v1/fiorella/files/" +
+                Uri.EscapeDataString(filename),
+
+            method:
+                HttpMethod.Get,
+
+            hasBody:
+                false,
+
+            deviceOperation:
+                false,
+
+            cancellationToken,
+
+            "ponches.export.view");
+    }
+
+    public static bool IsFiorellaExportName(
+        string? filename) =>
+        !string.IsNullOrWhiteSpace(filename) &&
+        filename.Length <= 160 &&
+        System.Text.RegularExpressions.Regex.IsMatch(
+            filename,
+            @"^[A-Za-z0-9_-]+\.xlsx\z");
+
     // ============================================================
     // DASHBOARD
     // ============================================================

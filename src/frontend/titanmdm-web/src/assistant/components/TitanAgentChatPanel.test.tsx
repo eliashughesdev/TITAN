@@ -151,8 +151,13 @@ describe('TitanAgentChatPanel', () => {
     ).toBeInTheDocument()
 
     expect(
-      screen.getByText('Listar dispositivos'),
+      screen.getByText(/Aquí puedo:\s+listar dispositivos/),
     ).toBeInTheDocument()
+
+    // Sin la barra de opciones debajo del chat.
+    expect(
+      document.querySelector('.titan-agent-chat__tools'),
+    ).toBeNull()
 
     expect(titanAssistantApi.getCapabilities).toHaveBeenCalledTimes(
       1,
@@ -363,6 +368,7 @@ describe('TitanAgentChatPanel', () => {
       ).toHaveBeenCalledWith({
         module: 'inventory',
         workspace: null,
+        route: '/inventory',
       })
 
       // En inventario no aparecen consultas de mesa de ayuda.

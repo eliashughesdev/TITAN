@@ -40,6 +40,7 @@ import {
   type TitanAnimationState,
 } from '../context/TitanAssistantContext'
 import { useOptionalWorkspace } from '../../workspace/WorkspaceContext'
+import { titanRouteOf } from '../config/titanPageModule'
 import '../styles/titan-agent-chat.css'
 
 type Connection =
@@ -251,6 +252,7 @@ export function TitanAgentChatPanel({
   const moduleName =
     moduleInfo?.title ?? prettyModule(page.module)
   const moduleKey = moduleInfo?.key ?? page.module
+  const pageRoute = titanRouteOf(page)
   const previousModule = useRef<string | null>(null)
 
   const clearAvatarTimer = useCallback(() => {
@@ -284,6 +286,7 @@ export function TitanAgentChatPanel({
         await titanAssistantApi.getCapabilities({
           module: page.module,
           workspace: activeWorkspaceId,
+          route: pageRoute,
         })
 
       if (!mounted.current) return
@@ -312,7 +315,7 @@ export function TitanAgentChatPanel({
       )
       setConnectionError(failure.message)
     }
-  }, [page.module, activeWorkspaceId])
+  }, [page.module, activeWorkspaceId, pageRoute])
 
   const retry = useCallback(() => {
     setConnection('connecting')
@@ -408,7 +411,7 @@ export function TitanAgentChatPanel({
       const context = {
         module: page.module,
         workspace: activeWorkspaceId,
-        route: page.pathname,
+        route: pageRoute,
       }
 
       try {
@@ -460,7 +463,7 @@ export function TitanAgentChatPanel({
     },
     [
       page.module,
-      page.pathname,
+      pageRoute,
       activeWorkspaceId,
       addLine,
       setAvatar,
@@ -493,7 +496,7 @@ export function TitanAgentChatPanel({
               message,
               module: page.module,
               workspace: activeWorkspaceId,
-              route: page.pathname,
+              route: pageRoute,
             },
             controller.signal,
           )
@@ -573,7 +576,7 @@ export function TitanAgentChatPanel({
       sending,
       conversationId,
       page.module,
-      page.pathname,
+      pageRoute,
       activeWorkspaceId,
       addLine,
       setAvatar,
@@ -1030,31 +1033,6 @@ export function TitanAgentChatPanel({
             >
               <AlertCircle size={14} />
               <span>{error}</span>
-            </div>
-          )}
-
-          {toolCount > 0 && (
-            <div
-              className="titan-agent-chat__tools"
-              aria-label={`Lo que Titan puede hacer en ${moduleName}`}
-            >
-              {moduleTools.map((tool) => (
-                <span
-                  key={tool.name}
-                  className={
-                    'titan-agent-chat__tool ' +
-                    `titan-agent-chat__tool--${toolKindOf(
-                      tool.kind,
-                    )}`
-                  }
-                  title={tool.description}
-                >
-                  {toolKindOf(tool.kind) === 'action' && (
-                    <ShieldCheck size={10} aria-hidden="true" />
-                  )}
-                  {tool.title}
-                </span>
-              ))}
             </div>
           )}
 

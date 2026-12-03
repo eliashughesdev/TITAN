@@ -86,6 +86,7 @@ public sealed class TitanAssistantController
     public async Task<IActionResult> GetCapabilities(
         [FromQuery] string? module,
         [FromQuery] string? workspace,
+        [FromQuery] string? route,
         CancellationToken cancellationToken)
     {
         var principal =
@@ -108,6 +109,7 @@ public sealed class TitanAssistantController
                 principal,
                 SanitizeModule(module),
                 SanitizeWorkspace(workspace),
+                SanitizeRoute(route),
                 cancellationToken);
 
         return Ok(

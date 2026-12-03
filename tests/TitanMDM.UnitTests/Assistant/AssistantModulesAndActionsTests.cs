@@ -109,6 +109,68 @@ public sealed class AssistantModulesAndActionsTests
         }
     }
 
+    [Theory]
+    [InlineData("dashboard", "windows", null, "Windows › Dashboard")]
+    [InlineData("dashboard", "android", null, "Android › Dashboard")]
+    [InlineData("dashboard", null, null, "Dashboard")]
+    [InlineData("reports", "windows", null, "Windows › Reportes")]
+    [InlineData("devices", "android", null, "Android › Dispositivos")]
+    [InlineData("users", "administration", null, "Configuraciones › Usuarios")]
+    [InlineData("helpdesk", "helpdesk", null, "Mesa de ayuda")]
+    [InlineData("home", null, "/", "Inicio")]
+    [InlineData("inventory", "inventory", "/inventory", "Inventario")]
+    [InlineData("inventory", "inventory", "/inventory/assets", "Inventario › Activos tecnológicos")]
+    [InlineData("inventory", "inventory", "/inventory/deliveries", "Inventario › Entregas")]
+    [InlineData("inventory", "inventory", "/inventory/no-existe", "Inventario")]
+    public void Catalog_NombraModuloYPantalla(
+        string module,
+        string? workspace,
+        string? route,
+        string expected)
+    {
+        Assert.Equal(expected, AssistantModuleCatalog.Describe(module, workspace, route).Title);
+    }
+
+    [Fact]
+    public void Catalog_InventarioEsActivosFijosNoDispositivosMdm()
+    {
+        var inventory = AssistantModuleCatalog.Describe("inventory", "inventory");
+
+        Assert.Equal("inventory", inventory.Key);
+        Assert.Contains("activos fijos", inventory.Purpose);
+        Assert.Contains("CK65", inventory.Purpose);
+        Assert.Equal("Inventario", inventory.WorkspaceTitle);
+    }
+
+    [Fact]
+    public void Catalog_EspacioDesconocido_SeTrataComoInicio()
+    {
+        var info = AssistantModuleCatalog.Describe("dashboard", "global");
+
+        Assert.Null(info.Workspace);
+        Assert.Equal("Inicio", info.WorkspaceTitle);
+        Assert.Equal("Dashboard", info.Title);
+    }
+
+    [Fact]
+    public async Task Prompt_NombraModuloYPantalla()
+    {
+        var provider = new ScriptedProvider("{\"toolCalls\":[],\"answer\":\"ok\"}");
+        var (orchestrator, _) = Create(provider, Array.Empty<IAssistantTool>());
+        var principal = Principal();
+
+        await orchestrator.ExecuteTurnAsync(
+            principal,
+            Context(principal, "dashboard", "windows") with { Route = "/dashboard" },
+            new AssistantTurnRequest(null, "Hola", "dashboard"));
+
+        var prompt = provider.Requests[0].SystemPrompt;
+
+        Assert.Contains("Módulo actual: Windows › Dashboard (dashboard)", prompt);
+        Assert.Contains("(módulo Windows)", prompt);
+        Assert.Contains("Inicio, Windows, Android, Mesa de ayuda, Inventario", prompt);
+    }
+
     [Fact]
     public void Descriptor_AppliesTo_RespetaModulos()
     {
@@ -221,7 +283,8 @@ public sealed class AssistantModulesAndActionsTests
         var caps = await orchestrator.GetCapabilitiesAsync(Principal(), "fleet-map", "android");
 
         Assert.Equal("fleet-map", caps.Module!.Key);
-        Assert.Equal("Mapa de flota", caps.Module.Title);
+        Assert.Equal("Android › Mapa de flota", caps.Module.Title);
+        Assert.Equal("Android", caps.Module.WorkspaceTitle);
         Assert.True(caps.Module.Available);
         Assert.NotEmpty(caps.Module.Suggestions);
         Assert.Contains(caps.Tools, tool => tool.Name == "devices.list");

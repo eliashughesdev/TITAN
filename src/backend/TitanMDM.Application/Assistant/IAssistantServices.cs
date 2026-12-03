@@ -191,6 +191,7 @@ public interface IAssistantOrchestrator
         AssistantPrincipal principal,
         string? module,
         string? workspace,
+        string? route = null,
         CancellationToken cancellationToken = default) =>
         GetCapabilitiesAsync(principal, cancellationToken);
 

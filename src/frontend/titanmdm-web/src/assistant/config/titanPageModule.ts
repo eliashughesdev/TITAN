@@ -7,16 +7,18 @@ import type { TitanPageContext } from '../context/TitanAssistantContext'
  */
 export function resolvePageContext(
   pathname: string,
+  search = '',
 ): TitanPageContext {
   const segments =
     pathname
       .split('/')
       .filter(Boolean)
 
+  // "/" es Inicio (Titan Workspace, selector de módulos), no el Dashboard.
   if (segments.length === 0) {
     return {
       pathname,
-      module: 'dashboard',
+      module: 'home',
     }
   }
 
@@ -164,11 +166,18 @@ export function resolvePageContext(
         module: 'my-support',
       }
 
-    case 'inventory':
+    case 'inventory': {
+      const section =
+        new URLSearchParams(search).get('section') ?? undefined
+
       return {
         pathname,
         module: 'inventory',
+        ...(section && /^[a-z-]{1,40}$/.test(section)
+          ? { section }
+          : {}),
       }
+    }
 
     case 'ponches':
       return {
@@ -197,4 +206,14 @@ export function resolvePageContext(
         module: 'unknown',
       }
   }
+}
+
+/**
+ * Ruta que se envía a Titan: incluye la sección (Inventario usa
+ * ?section=) como /inventory/<sección> para que sepa en qué pantalla está.
+ */
+export function titanRouteOf(page: TitanPageContext): string {
+  return page.section
+    ? `${page.pathname.replace(/\/$/, '')}/${page.section}`
+    : page.pathname
 }

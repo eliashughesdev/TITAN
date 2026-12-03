@@ -77,12 +77,14 @@ public sealed class AssistantOrchestrator
             principal,
             null,
             null,
+            null,
             cancellationToken);
 
     public async Task<AssistantCapabilities> GetCapabilitiesAsync(
         AssistantPrincipal principal,
         string? module,
         string? workspace,
+        string? route = null,
         CancellationToken cancellationToken = default)
     {
         var tools =
@@ -92,7 +94,8 @@ public sealed class AssistantOrchestrator
         var moduleInfo =
             AssistantModuleCatalog.Describe(
                 module,
-                workspace);
+                workspace,
+                route);
 
         var unauthorized =
             _toolRegistry.DescribeUnauthorized(
@@ -950,7 +953,8 @@ public sealed class AssistantOrchestrator
         var module =
             AssistantModuleCatalog.Describe(
                 toolContext.Module,
-                toolContext.Workspace);
+                toolContext.Workspace,
+                toolContext.Route);
 
         var readTools =
             tools
@@ -971,7 +975,7 @@ public sealed class AssistantOrchestrator
         builder.AppendLine(
             $"- Usuario: {principal.DisplayName}");
         builder.AppendLine(
-            $"- Espacio de trabajo: {toolContext.Workspace ?? "inicio"}");
+            $"- Espacio de trabajo: {toolContext.Workspace ?? "inicio"} (módulo {module.WorkspaceTitle})");
         builder.AppendLine(
             $"- Módulo actual: {module.Title} ({module.Key})");
         if (toolContext.Route is not null)
@@ -1050,6 +1054,8 @@ public sealed class AssistantOrchestrator
             "Ajusta la ayuda al módulo y la pantalla actuales. Si el usuario pregunta qué puedes hacer, responde con las consultas y acciones de este módulo y aclara lo que su rol no permite.");
         builder.AppendLine(
             "Titan no atiende el módulo de Ponches (asistencia): ahí ayuda Fiorella.");
+        builder.AppendLine(
+            "Módulos de la consola, en orden: Inicio, Windows, Android, Mesa de ayuda, Inventario (activos fijos), Configuraciones y Ponches. Nombra siempre el módulo y la pantalla (por ejemplo, \"Windows › Dashboard\").");
 
         builder.AppendLine();
         builder.AppendLine(

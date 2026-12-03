@@ -1,10 +1,12 @@
 namespace TitanMDM.Application.Assistant;
 
 /// <summary>
-/// Catálogo de módulos de la consola tal como los conoce Titan:
-/// qué es cada pantalla y qué puede hacer el usuario ahí. Es la
-/// fuente única para el prompt y para la cabecera del chat, así
-/// Titan sabe en qué módulo está y no asume mesa de ayuda.
+/// Catálogo de la consola tal como la conoce Titan. La consola tiene
+/// módulos (espacios de trabajo: Inicio, Windows, Android, Mesa de
+/// ayuda, Inventario, Configuraciones y Ponches) y pantallas que se
+/// comparten entre módulos (Dashboard, Dispositivos, Reportes...). Titan
+/// nombra siempre "Módulo › Pantalla" para no confundir, por ejemplo,
+/// el Dashboard de Windows con el de Android.
 ///
 /// Ponches queda excluido: ahí atiende Fiorella, no Titan.
 /// </summary>
@@ -21,12 +23,64 @@ public static class AssistantModuleCatalog
         string[] Suggestions,
         bool Available = true);
 
+    /// <summary>
+    /// Módulos de la consola (espacios de trabajo), en el orden del menú.
+    /// </summary>
+    private static readonly Dictionary<string, string> Workspaces =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["windows"] = "Windows",
+            ["android"] = "Android",
+            ["helpdesk"] = "Mesa de ayuda",
+            ["inventory"] = "Inventario",
+            ["administration"] = "Configuraciones",
+            [Ponches] = "Ponches",
+        };
+
+    /// <summary>
+    /// Secciones del módulo Inventario (activos fijos: CK65, RP4D...).
+    /// </summary>
+    private static readonly Dictionary<string, string> InventorySections =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["dashboard"] = "Panel ejecutivo",
+            ["assets"] = "Activos tecnológicos",
+            ["employees"] = "Empleados",
+            ["reports"] = "Reportes",
+            ["deliveries"] = "Entregas",
+            ["returns"] = "Devoluciones",
+            ["receptions"] = "Recepciones",
+            ["maintenance"] = "Mantenimientos",
+            ["physical"] = "Inventario físico",
+            ["departments"] = "Departamentos",
+            ["branches"] = "Sucursales",
+            ["locations"] = "Ubicaciones",
+            ["manufacturers"] = "Fabricantes",
+            ["models"] = "Modelos",
+            ["categories"] = "Categorías",
+            ["suppliers"] = "Proveedores",
+        };
+
     private static readonly Dictionary<string, Entry> Modules =
         new(StringComparer.OrdinalIgnoreCase)
         {
+            ["home"] = new(
+                "Inicio",
+                "Pantalla de inicio de Titan Workspace: desde aquí se elige el módulo (Windows, Android, Mesa de ayuda, Inventario, Configuraciones o Ponches).",
+                new[]
+                {
+                    "Entrar a un módulo de la lista.",
+                    "Ver sus solicitudes de soporte en Mis solicitudes.",
+                },
+                new[]
+                {
+                    "¿Qué hace cada módulo?",
+                    "¿En qué módulo inscribo una CK65?",
+                }),
+
             ["dashboard"] = new(
-                "Panel principal",
-                "Resumen del estado de la plataforma: dispositivos, cumplimiento, alertas y actividad reciente.",
+                "Dashboard",
+                "Resumen del módulo: dispositivos, cumplimiento, alertas y actividad reciente.",
                 new[]
                 {
                     "Ver indicadores generales y saltar al módulo que necesite atención.",
@@ -230,9 +284,18 @@ public static class AssistantModuleCatalog
 
             ["inventory"] = new(
                 "Inventario",
-                "Inventario de activos (equipos, asignaciones y movimientos).",
-                new[] { "Consultar y actualizar activos desde las pantallas de inventario." },
-                new[] { "¿Qué puedo hacer en inventario?" }),
+                "Inventario de activos fijos de la empresa (por ejemplo, las CK65 y RP4D que se entregan a los empleados): activos, entregas, devoluciones, recepciones, mantenimientos y conteos físicos. No es el listado de dispositivos administrados por MDM (ese está en Windows o Android › Dispositivos).",
+                new[]
+                {
+                    "Registrar y consultar activos tecnológicos y a quién están asignados.",
+                    "Registrar entregas, devoluciones, recepciones y mantenimientos.",
+                    "Hacer conteos de inventario físico y consultar reportes.",
+                },
+                new[]
+                {
+                    "¿Qué puedo hacer en inventario?",
+                    "¿Cómo registro la entrega de una CK65 a un empleado?",
+                }),
 
             [Ponches] = new(
                 "Ponches",
@@ -273,18 +336,76 @@ public static class AssistantModuleCatalog
                    StringComparison.OrdinalIgnoreCase);
     }
 
-    public static AssistantModuleInfo Describe(string? module, string? workspace = null)
+    public static AssistantModuleInfo Describe(
+        string? module,
+        string? workspace = null,
+        string? route = null)
     {
         var key = IsExcluded(module, workspace) ? Ponches : Normalize(module);
         var entry = Modules[key];
+        var workspaceKey = NormalizeWorkspace(workspace);
 
         return new AssistantModuleInfo(
             key,
-            entry.Title,
+            DisplayTitle(key, entry.Title, workspaceKey, route),
             entry.Purpose,
             entry.Available,
             entry.Guide,
-            entry.Suggestions);
+            entry.Suggestions,
+            workspaceKey,
+            workspaceKey is null ? "Inicio" : Workspaces[workspaceKey]);
+    }
+
+    public static string? NormalizeWorkspace(string? workspace)
+    {
+        var key = workspace?.Trim();
+
+        return key is not null && Workspaces.ContainsKey(key)
+            ? key.ToLowerInvariant()
+            : null;
+    }
+
+    /// <summary>
+    /// "Módulo › Pantalla": el Dashboard de Windows y el de Android son
+    /// pantallas distintas para el usuario aunque compartan código.
+    /// </summary>
+    private static string DisplayTitle(
+        string key,
+        string screenTitle,
+        string? workspaceKey,
+        string? route)
+    {
+        if (key == "inventory")
+        {
+            var section = InventorySection(route);
+
+            return section is null
+                ? "Inventario"
+                : $"Inventario › {section}";
+        }
+
+        if (key is "home" or General or Ponches || workspaceKey is null)
+        {
+            return screenTitle;
+        }
+
+        var workspaceTitle = Workspaces[workspaceKey];
+
+        return string.Equals(workspaceTitle, screenTitle, StringComparison.OrdinalIgnoreCase)
+            ? screenTitle
+            : $"{workspaceTitle} › {screenTitle}";
+    }
+
+    private static string? InventorySection(string? route)
+    {
+        // La consola envía /inventory/<sección> (p. ej. /inventory/assets).
+        var parts = route?.Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+        return parts is { Length: >= 2 } &&
+               string.Equals(parts[0], "inventory", StringComparison.OrdinalIgnoreCase) &&
+               InventorySections.TryGetValue(parts[1], out var title)
+            ? title
+            : null;
     }
 
     public static IReadOnlyCollection<string> Keys => Modules.Keys;
