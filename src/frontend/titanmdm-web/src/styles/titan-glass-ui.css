@@ -1,0 +1,378 @@
+/* ============================================================
+   TITAN GLASS UI
+   Capa visual común: tarjetas de métricas de los dashboards en
+   vidrio 3D y botones con el color del módulo activo.
+
+   - Solo apariencia (fondo, borde, sombra, transición): no cambia
+     tamaños ni distribución de ninguna pantalla.
+   - El color sale de --workspace-primary, que WorkspaceContext fija
+     según el módulo (Windows, Android, Mesa de ayuda, Inventario,
+     Configuraciones).
+   - El módulo Ponches queda excluido (html[data-workspace="ponches"]).
+   ============================================================ */
+
+:root:not([data-workspace="ponches"]) {
+  --tg-accent: var(--workspace-primary, #2563eb);
+  --tg-accent-dark: var(--workspace-primary-dark, #1d4ed8);
+  --tg-accent-soft: var(--workspace-soft, #eef4ff);
+  --tg-glass: linear-gradient(150deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.62));
+  --tg-glass-border: rgba(255, 255, 255, 0.75);
+  --tg-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 18px 40px -20px rgba(19, 38, 77, 0.28),
+    0 4px 12px -6px rgba(19, 38, 77, 0.1);
+  --tg-shadow-hover:
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 28px 56px -22px color-mix(in srgb, var(--tg-accent) 42%, transparent),
+    0 10px 22px -12px rgba(19, 38, 77, 0.2);
+}
+
+/* ------------------------------------------------------------
+   Tarjetas de métricas (dashboards de cada módulo)
+   ------------------------------------------------------------ */
+
+:root:not([data-workspace="ponches"]) :is(
+  .dashboard-kpi-card,
+  .dashboard-chart-card,
+  .dashboard-operation-card,
+  .workspace-insight-card,
+  .titan-kpi-card,
+  .inventory-kpi-card,
+  .inventory-report-kpi,
+  .hd-kpi__panel,
+  .hdc-card,
+  .hd-operation__card
+) {
+  position: relative;
+  border: 1px solid var(--tg-glass-border);
+  background: var(--tg-glass);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: var(--tg-shadow);
+  transition:
+    transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.28s ease,
+    border-color 0.28s ease;
+  animation: tg-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Escalonado de entrada en las rejillas de métricas. */
+:root:not([data-workspace="ponches"]) :is(
+  .dashboard-kpi-card,
+  .titan-kpi-card,
+  .inventory-kpi-card,
+  .inventory-report-kpi,
+  .hdc-card
+):nth-child(2) { animation-delay: 60ms; }
+:root:not([data-workspace="ponches"]) :is(
+  .dashboard-kpi-card,
+  .titan-kpi-card,
+  .inventory-kpi-card,
+  .inventory-report-kpi,
+  .hdc-card
+):nth-child(3) { animation-delay: 120ms; }
+:root:not([data-workspace="ponches"]) :is(
+  .dashboard-kpi-card,
+  .titan-kpi-card,
+  .inventory-kpi-card,
+  .inventory-report-kpi,
+  .hdc-card
+):nth-child(4) { animation-delay: 180ms; }
+:root:not([data-workspace="ponches"]) :is(
+  .dashboard-kpi-card,
+  .titan-kpi-card,
+  .inventory-kpi-card,
+  .inventory-report-kpi,
+  .hdc-card
+):nth-child(n + 5) { animation-delay: 240ms; }
+
+/* Barra de acento superior con el color del módulo. */
+:root:not([data-workspace="ponches"]) :is(
+  .dashboard-kpi-card,
+  .titan-kpi-card,
+  .inventory-kpi-card,
+  .inventory-report-kpi,
+  .hdc-card
+)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 3px;
+  border-radius: 0 0 999px 999px;
+  background: linear-gradient(90deg, var(--tg-accent), color-mix(in srgb, var(--tg-accent) 35%, #8b5cf6));
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+/* Elevación 3D al pasar el puntero. */
+:root:not([data-workspace="ponches"]) :is(
+  .dashboard-kpi-card,
+  .dashboard-chart-card,
+  .dashboard-operation-card,
+  .workspace-insight-card,
+  .titan-kpi-card,
+  .inventory-kpi-card,
+  .inventory-report-kpi,
+  .hd-kpi__panel,
+  .hdc-card,
+  .hd-operation__card
+):hover {
+  border-color: color-mix(in srgb, var(--tg-accent) 45%, white);
+  box-shadow: var(--tg-shadow-hover);
+  transform: perspective(900px) translateY(-4px) rotateX(2deg);
+}
+
+/* Iconos de métricas con relieve. */
+:root:not([data-workspace="ponches"]) :is(
+  .dashboard-kpi-card__icon,
+  .titan-kpi-card__icon,
+  .inventory-kpi-card__icon,
+  .inventory-report-kpi__icon,
+  .hdc-card__icon,
+  .workspace-insight-card__icon
+) {
+  box-shadow:
+    0 10px 22px -10px color-mix(in srgb, var(--tg-accent) 60%, transparent),
+    0 1px 0 rgba(255, 255, 255, 0.85) inset;
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:root:not([data-workspace="ponches"]) :is(
+  .dashboard-kpi-card,
+  .titan-kpi-card,
+  .inventory-kpi-card,
+  .inventory-report-kpi,
+  .hdc-card,
+  .workspace-insight-card
+):hover :is(
+  .dashboard-kpi-card__icon,
+  .titan-kpi-card__icon,
+  .inventory-kpi-card__icon,
+  .inventory-report-kpi__icon,
+  .hdc-card__icon,
+  .workspace-insight-card__icon
+) {
+  transform: translateY(-2px) scale(1.06);
+}
+
+/* Valores de las métricas: grandes, tabulares y con degradado. */
+:root:not([data-workspace="ponches"]) :is(
+  .dashboard-kpi-card__content strong,
+  .titan-kpi-card__value,
+  .hd-kpi__value,
+  .inventory-kpi-card strong,
+  .inventory-report-kpi strong
+) {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  background: linear-gradient(120deg, #0f172a 20%, var(--tg-accent-dark));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Portada del dashboard en vidrio. */
+:root:not([data-workspace="ponches"]) .dashboard-heading--hero {
+  border: 1px solid var(--tg-glass-border);
+  background:
+    radial-gradient(600px 200px at 0% 0%, color-mix(in srgb, var(--tg-accent) 14%, transparent), transparent 70%),
+    var(--tg-glass);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: var(--tg-shadow);
+}
+
+/* ------------------------------------------------------------
+   Botones con el color del módulo
+   ------------------------------------------------------------ */
+
+:root:not([data-workspace="ponches"]) :is(
+  .titan-btn,
+  .helpdesk-ui-button,
+  .inventory-btn,
+  .admin-button,
+  .sites-button,
+  .policy-button,
+  .enrollment-primary-button,
+  .enrollment-action-button,
+  .dashboard-refresh-button,
+  .fleet-btn
+) {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.22s ease,
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease;
+}
+
+/* Principales: degradado del módulo, brillo y elevación. */
+:root:not([data-workspace="ponches"]) :is(
+  .titan-btn--primary,
+  .helpdesk-ui-button--primary,
+  .inventory-btn--primary,
+  .admin-button--primary,
+  .sites-button--primary,
+  .enrollment-primary-button,
+  .dashboard-refresh-button
+) {
+  border-color: transparent;
+  color: #fff;
+  background: linear-gradient(135deg, var(--tg-accent), var(--tg-accent-dark));
+  box-shadow:
+    0 10px 24px -12px color-mix(in srgb, var(--tg-accent) 75%, transparent),
+    0 1px 0 rgba(255, 255, 255, 0.25) inset;
+}
+
+/* Destello que recorre el botón al pasar el puntero. */
+:root:not([data-workspace="ponches"]) :is(
+  .titan-btn--primary,
+  .helpdesk-ui-button--primary,
+  .inventory-btn--primary,
+  .admin-button--primary,
+  .sites-button--primary,
+  .enrollment-primary-button,
+  .dashboard-refresh-button
+)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-18deg);
+  pointer-events: none;
+  transition: left 0.6s ease;
+}
+
+:root:not([data-workspace="ponches"]) :is(
+  .titan-btn--primary,
+  .helpdesk-ui-button--primary,
+  .inventory-btn--primary,
+  .admin-button--primary,
+  .sites-button--primary,
+  .enrollment-primary-button,
+  .dashboard-refresh-button
+):hover:not(:disabled)::after {
+  left: 120%;
+}
+
+:root:not([data-workspace="ponches"]) :is(
+  .titan-btn,
+  .helpdesk-ui-button,
+  .inventory-btn,
+  .admin-button,
+  .sites-button,
+  .policy-button,
+  .enrollment-primary-button,
+  .enrollment-action-button,
+  .dashboard-refresh-button,
+  .fleet-btn
+):hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px -14px color-mix(in srgb, var(--tg-accent) 70%, transparent);
+}
+
+:root:not([data-workspace="ponches"]) :is(
+  .titan-btn,
+  .helpdesk-ui-button,
+  .inventory-btn,
+  .admin-button,
+  .sites-button,
+  .policy-button,
+  .enrollment-primary-button,
+  .enrollment-action-button,
+  .dashboard-refresh-button,
+  .fleet-btn
+):active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Secundarios: vidrio que toma el color del módulo. */
+:root:not([data-workspace="ponches"]) :is(
+  .titan-btn--secondary,
+  .helpdesk-ui-button--secondary
+):hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--tg-accent) 55%, white);
+  color: var(--tg-accent-dark);
+  background: color-mix(in srgb, var(--tg-accent) 8%, white);
+}
+
+:root:not([data-workspace="ponches"]) :is(
+  .titan-btn,
+  .helpdesk-ui-button,
+  .inventory-btn,
+  .admin-button,
+  .sites-button,
+  .policy-button,
+  .enrollment-primary-button,
+  .enrollment-action-button,
+  .dashboard-refresh-button,
+  .fleet-btn
+):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--tg-accent) 45%, transparent);
+  outline-offset: 2px;
+}
+
+/* Acciones peligrosas conservan su rojo. */
+:root:not([data-workspace="ponches"]) .inventory-btn--danger {
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  border-color: transparent;
+  color: #fff;
+}
+
+@keyframes tg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-workspace="ponches"]) :is(
+    .dashboard-kpi-card,
+    .dashboard-chart-card,
+    .dashboard-operation-card,
+    .workspace-insight-card,
+    .titan-kpi-card,
+    .inventory-kpi-card,
+    .inventory-report-kpi,
+    .hd-kpi__panel,
+    .hdc-card,
+    .hd-operation__card,
+    .titan-btn,
+    .helpdesk-ui-button,
+    .inventory-btn,
+    .admin-button,
+    .sites-button,
+    .policy-button,
+    .enrollment-primary-button,
+    .enrollment-action-button,
+    .dashboard-refresh-button,
+    .fleet-btn
+  ) {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  :root:not([data-workspace="ponches"]) :is(
+    .titan-btn--primary,
+    .helpdesk-ui-button--primary,
+    .inventory-btn--primary,
+    .admin-button--primary,
+    .sites-button--primary,
+    .enrollment-primary-button,
+    .dashboard-refresh-button
+  )::after {
+    display: none;
+  }
+}

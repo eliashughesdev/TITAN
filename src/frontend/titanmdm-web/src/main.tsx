@@ -39,6 +39,8 @@ import './styles/titan-modules-a.css'
 import './styles/titan-modules-b.css'
 import './styles/titan-modules-c.css'
 import './styles/titan-modules-d.css'
+// Vidrio 3D en métricas y botones con el color del módulo (no aplica a Ponches).
+import './styles/titan-glass-ui.css'
 
 /*
  * ============================================================
