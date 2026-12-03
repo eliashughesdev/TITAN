@@ -72,6 +72,13 @@ vi.mock('../../api/deviceCommandsApi', () => ({
 vi.mock('../../api/locationApi', () => ({
   locationApi: {
     getFleet: vi.fn(),
+    getReportingPolicy: vi.fn(async () => ({
+      id: 'policy',
+      isEnabled: true,
+      reportingIntervalMinutes: 15,
+      retentionDays: 30,
+    })),
+    updateReportingPolicy: vi.fn(),
   },
 }))
 

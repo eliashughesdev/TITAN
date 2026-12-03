@@ -285,6 +285,12 @@ public sealed class AndroidPolicyPublisher
         var compiledPolicyJson =
             googlePolicy.ToJsonString();
 
+        await AddMissingApkWarningAsync(
+            organizationId,
+            compiledPolicyJson,
+            warnings,
+            cancellationToken);
+
         publication.BeginPublication(
             compiledPolicyJson);
 
@@ -620,6 +626,49 @@ public sealed class AndroidPolicyPublisher
     // ============================================================
     // OBTENER ANDROID ENTERPRISE ACTIVO
     // ============================================================
+
+    /// <summary>
+    /// Sin Android Enterprise las apps obligatorias se instalan desde el
+    /// repositorio de TitanMDM (Aplicaciones › Catálogo), no desde Play
+    /// Store. Se avisa qué paquetes no tienen APK para que no "falte la
+    /// descarga" sin explicación. Nunca bloquea la publicación.
+    /// </summary>
+    private async Task AddMissingApkWarningAsync(
+        Guid organizationId,
+        string compiledPolicyJson,
+        List<string> warnings,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var plan = await AgentApplicationPlanner.BuildAsync(
+                _dbContext,
+                organizationId,
+                compiledPolicyJson,
+                cancellationToken);
+
+            var missing = plan
+                .OfType<JsonObject>()
+                .Where(app => app["available"]?.GetValue<bool>() == false)
+                .Select(app => app["packageName"]?.GetValue<string>())
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .ToList();
+
+            if (missing.Count > 0)
+            {
+                warnings.Add(
+                    "Sin APK en el Catálogo de TitanMDM, por eso no se descargan en las handhelds: " +
+                    string.Join(", ", missing) +
+                    ". Suba el APK en Aplicaciones › Catálogo y el agente lo instalará automáticamente.");
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogWarning(
+                exception,
+                "No se pudo comprobar los APK de las apps obligatorias.");
+        }
+    }
 
     private async Task<AndroidPolicyPublishResult> PublishLocallyAsync(
         AndroidPolicyPublication publication,

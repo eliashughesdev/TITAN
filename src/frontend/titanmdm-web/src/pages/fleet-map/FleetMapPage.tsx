@@ -47,6 +47,7 @@ import { deviceDisplayName } from '../devices/components/deviceAlias'
 import { getActiveProvider } from '../../config/mapConfig'
 import 'leaflet/dist/leaflet.css'
 import './FleetMapPage.css'
+import { LocationReportingCard } from './LocationReportingCard'
 
 const POLL_INTERVAL_MS = 60_000
 const DEFAULT_CENTER: LatLngExpression = [18.4861, -69.9312]
@@ -395,6 +396,8 @@ export function FleetMapPage() {
           </button>
         </div>
       </header>
+
+      <LocationReportingCard />
 
       <section className="fleet-kpi-grid" aria-label="Indicadores de flota">
         {kpis.map(kpi => {

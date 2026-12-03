@@ -99,6 +99,20 @@ public sealed class LauncherOnPremisePublicationTests
     }
 
     [Fact]
+    public async Task AvisaLasAppsObligatoriasSinApkEnElCatalogo()
+    {
+        await using var db = Open();
+        var organization = Guid.NewGuid();
+        var policy = await SeedPolicyAsync(db, organization);
+
+        var result = await CreatePublisher(db, Options_()).PublishAsync(organization, policy.Id);
+
+        var warning = Assert.Single(result.Warnings, item => item.Contains("Sin APK en el Catálogo"));
+        Assert.Contains("com.microsoft.dynamics.wms", warning);
+        Assert.Equal("Published", result.Status);
+    }
+
+    [Fact]
     public async Task SiGoogleFalla_TambienQuedaPublicadaLocalmente()
     {
         await using var db = Open();
