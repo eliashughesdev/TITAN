@@ -47,13 +47,13 @@ public sealed class HelpdeskClosureController
     }
 
     private bool Manager =>
-        Has("helpdesk.admin.access")
+        Has("helpdesk.administration.view")
         ||
-        Has("helpdesk.sla.manage")
+        Has("helpdesk.sla.edit")
         ||
-        Has("helpdesk.manage")
+        Has("helpdesk.administration.edit")
         ||
-        Has("settings.manage");
+        Has("settings.general.edit");
 
     private bool CanViewAnalytics =>
         Manager
@@ -64,7 +64,7 @@ public sealed class HelpdeskClosureController
         ||
         Has("helpdesk.analytics.view")
         ||
-        Has("helpdesk.view");
+        Has("helpdesk.tickets.view");
 
     private async Task<Guid?>
         Organization(

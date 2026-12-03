@@ -276,8 +276,8 @@ public sealed class AutomationController
 
     [HttpDelete("rules/{ruleId:guid}")]
     [RequireAnyPermission(
-        AutomationPermissions.Admin,
-        AutomationPermissions.Manage)]
+        AutomationPermissions.RulesDelete,
+        AutomationPermissions.Admin)]
     public async Task<IActionResult> Delete(
         Guid ruleId,
         CancellationToken cancellationToken)
@@ -874,8 +874,8 @@ public sealed class AutomationController
 
     [HttpDelete("platform/rules/{ruleId:guid}/schedule")]
     [RequireAnyPermission(
-        AutomationPermissions.Admin,
-        AutomationPermissions.Manage)]
+        AutomationPermissions.RulesDelete,
+        AutomationPermissions.Admin)]
     public async Task<IActionResult> DeleteSchedule(
         Guid ruleId,
         CancellationToken cancellationToken)

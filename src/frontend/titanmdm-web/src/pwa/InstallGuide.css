@@ -1,0 +1,255 @@
+.install-guide {
+  display: grid;
+  gap: 14px;
+  color: var(--titan-text, #172033);
+  font-size: 13px;
+}
+
+.install-guide__primary,
+.install-guide__download {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--titan-primary, #4f6cf7);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.install-guide__download {
+  justify-self: start;
+  margin-bottom: 4px;
+}
+
+.install-guide__status,
+.install-guide__notice {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  line-height: 1.5;
+}
+
+.install-guide__status--ok {
+  background: var(--titan-success-soft, #e8f8ef);
+  color: var(--titan-success, #17804a);
+}
+
+.install-guide__notice {
+  border: 1px solid var(--titan-warning, #d99a00);
+  background: var(--titan-warning-soft, #fff7e0);
+}
+
+.install-guide__notice ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.install-guide__notice a {
+  color: var(--titan-primary, #4f6cf7);
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.install-guide__tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--titan-surface-soft, #f2f6fb);
+}
+
+.install-guide__tab {
+  flex: 1;
+  min-height: 38px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--titan-text-2, #4a5568);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.install-guide__tab small {
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+.install-guide__tab--active {
+  background: var(--titan-surface-solid, #fff);
+  color: var(--titan-primary, #4f6cf7);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+}
+
+.install-guide__panel {
+  display: grid;
+  gap: 8px;
+}
+
+.install-guide__panel h3 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 8px 0 2px;
+  font-size: 14px;
+}
+
+.install-guide__steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.5;
+}
+
+.install-guide__steps--visual {
+  padding-left: 0;
+  list-style: none;
+}
+
+.install-guide__steps--visual li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.install-guide__icon {
+  display: inline-grid;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--titan-primary-soft, #edf1ff);
+  color: var(--titan-primary, #4f6cf7);
+}
+
+.install-guide__hash {
+  margin: 0;
+  color: var(--titan-text-3, #8994a5);
+  font-size: 11px;
+}
+
+.install-guide__hash code {
+  word-break: break-all;
+}
+
+.install-guide__muted {
+  margin: 0;
+  color: var(--titan-text-3, #8994a5);
+}
+
+/* Diálogo */
+
+.install-dialog__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: end center;
+  padding: 0;
+  background: rgba(8, 15, 35, 0.48);
+}
+
+.install-dialog {
+  width: min(560px, 100%);
+  max-height: min(92dvh, 760px);
+  overflow-y: auto;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+  border-radius: 16px 16px 0 0;
+  background: var(--titan-surface-solid, #fff);
+  box-shadow: 0 -12px 40px rgba(8, 15, 35, 0.25);
+}
+
+.install-dialog__header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.install-dialog__header h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.install-dialog__close {
+  display: inline-grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid var(--titan-border, #e4e9f1);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+@media (min-width: 640px) {
+  .install-dialog__backdrop {
+    place-items: center;
+    padding: 16px;
+  }
+
+  .install-dialog {
+    border-radius: 16px;
+    padding: 22px;
+  }
+}
+
+/* Página pública /instalar */
+
+.install-page {
+  min-height: 100dvh;
+  padding: calc(24px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+  background: var(--titan-bg, #f5f8ff);
+}
+
+.install-page__card {
+  width: min(640px, 100%);
+  margin: 0 auto;
+  padding: 22px 18px;
+  border: 1px solid var(--titan-border, #e4e9f1);
+  border-radius: 16px;
+  background: var(--titan-surface-solid, #fff);
+}
+
+.install-page__brand {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.install-page__brand img {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+
+.install-page__brand h1 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.install-page__brand p {
+  margin: 2px 0 0;
+  color: var(--titan-text-3, #8994a5);
+  font-size: 12px;
+}
+
+.install-page__back {
+  display: inline-block;
+  margin-top: 16px;
+  color: var(--titan-primary, #4f6cf7);
+  font-weight: 600;
+}

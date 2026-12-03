@@ -17,22 +17,22 @@ describe('decodeJwtClaims', () => {
   it('lee permisos multiples, roles .NET y expiracion', () => {
     const claims = decodeJwtClaims(
       token({
-        permission: ['devices.view', 'tickets.comment', 'devices.view'],
+        permission: ['devices.inventory.view', 'helpdesk.replies.edit', 'devices.inventory.view'],
         'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': 'SuperAdmin',
         security_version: '3',
         exp: 1_800_000_000,
       }),
     )
 
-    expect(claims?.permissions).toEqual(['devices.view', 'tickets.comment'])
+    expect(claims?.permissions).toEqual(['devices.inventory.view', 'helpdesk.replies.edit'])
     expect(claims?.roles).toEqual(['SuperAdmin'])
     expect(claims?.securityVersion).toBe('3')
     expect(claims?.expiresAtMs).toBe(1_800_000_000_000)
   })
 
   it('acepta un unico permiso como string', () => {
-    expect(decodeJwtClaims(token({ permission: 'dashboard.view' }))?.permissions).toEqual([
-      'dashboard.view',
+    expect(decodeJwtClaims(token({ permission: 'dashboard.main.view' }))?.permissions).toEqual([
+      'dashboard.main.view',
     ])
   })
 

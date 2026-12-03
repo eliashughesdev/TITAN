@@ -27,6 +27,8 @@ import {
   SettingsPageHeader,
 } from '../../components/settings'
 
+import { PermissionMatrix } from './PermissionMatrix'
+
 import '../users/AdministrationPage.css'
 
 function getErrorMessage(
@@ -64,36 +66,6 @@ function getErrorMessage(
   return 'Ocurrió un error inesperado.'
 }
 
-/* Nombre visible de cada modulo de permisos (el codigo sigue siendo la clave). */
-const MODULE_LABELS: Record<string, string> = {
-  AndroidEnterprise: 'Android Enterprise',
-  Applications: 'Aplicaciones',
-  Audit: 'Auditoría',
-  Automation: 'Automatización',
-  Compliance: 'Cumplimiento',
-  Dashboard: 'Dashboard',
-  Devices: 'Dispositivos',
-  Enrollment: 'Enrolamiento',
-  Geofencing: 'Geocercas',
-  Helpdesk: 'Mesa de Ayuda',
-  Inventory: 'Inventario (ITAM)',
-  Kiosk: 'Kiosco',
-  Policies: 'Políticas',
-  Ponches: 'Ponches',
-  RemoteSupport: 'Soporte remoto',
-  Reports: 'Reportes',
-  Roles: 'Roles',
-  Security: 'Seguridad',
-  Settings: 'Configuración',
-  Sites: 'Localidades',
-  Users: 'Usuarios',
-  Workspaces: 'Espacios de trabajo',
-}
-
-function moduleLabel(module: string): string {
-  return MODULE_LABELS[module] ?? module
-}
-
 export function RolesPage() {
   const {
     hasPermission,
@@ -102,7 +74,7 @@ export function RolesPage() {
 
   const canManage =
     hasPermission(
-      'roles.manage',
+      'settings.roles.edit',
     )
 
   const [roles, setRoles] =
@@ -202,8 +174,30 @@ export function RolesPage() {
           await rolesApi
             .getPermissions()
 
+        /*
+         * Un API anterior devuelve la lista plana sin "resources":
+         * se evita romper la pantalla y se indica qué falta.
+         */
+        const modules =
+          response.modules.filter(
+            module =>
+              Array.isArray(
+                module.resources,
+              ),
+          )
+
+        if (
+          modules.length !==
+          response.modules.length
+        ) {
+          setError(
+            'La matriz de permisos requiere el API actualizado. ' +
+              'Ejecute deploy/Update-TitanMDM.ps1 en el servidor.',
+          )
+        }
+
         setPermissionModules(
-          response.modules,
+          modules,
         )
 
         setPermissionTotal(
@@ -349,26 +343,29 @@ export function RolesPage() {
       }
     }
 
-  const togglePermission =
-    (
-      permissionId: string,
-    ) => {
-      setSelectedPermissions(
-        current =>
-          current.includes(
-            permissionId,
-          )
-            ? current.filter(
-                id =>
-                  id !==
-                  permissionId,
-              )
-            : [
-                ...current,
-                permissionId,
-              ],
-      )
-    }
+  const selectedSet =
+    useMemo(
+      () =>
+        new Set(
+          selectedPermissions,
+        ),
+      [selectedPermissions],
+    )
+
+  /*
+   * SuperAdmin hereda siempre el 100 % del catálogo (lo garantiza
+   * el seeder y el backend rechaza reducirlo): se muestra en modo
+   * solo lectura.
+   */
+  const isSuperAdminRole =
+    selectedRole !== null &&
+    selectedRole.isSystemRole &&
+    selectedRole.name.toLowerCase() ===
+      'superadmin'
+
+  const isReadOnly =
+    !canManage ||
+    isSuperAdminRole
 
   return (
     <div className="admin-page">
@@ -616,85 +613,25 @@ export function RolesPage() {
                   Matriz de permisos
                 </h3>
 
-                <div className="admin-permission-modules">
-                  {permissionModules.map(
-                    module => (
-                      <div
-                        key={
-                          module.module
-                        }
-                        className="admin-permission-module"
-                      >
-                        <header>
-                          <strong title={module.module}>
-                            {moduleLabel(
-                              module.module,
-                            )}
-                          </strong>
+                {isSuperAdminRole && (
+                  <p className="admin-section__hint">
+                    SuperAdmin hereda automáticamente todos los permisos del catálogo.
+                  </p>
+                )}
 
-                          <span>
-                            {module.permissions.length}{' '}
-                            permisos
-                          </span>
-                        </header>
-
-                        <div className="admin-permission-list">
-                          {module.permissions.map(
-                            permission => (
-                              <label
-                                key={
-                                  permission.id
-                                }
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={
-                                    selectedPermissions.includes(
-                                      permission.id,
-                                    )
-                                  }
-                                  disabled={
-                                    !canManage ||
-                                    (
-                                      selectedRole.isSystemRole &&
-                                      selectedRole.name
-                                        .toLowerCase() ===
-                                        'superadmin'
-                                    )
-                                  }
-                                  onChange={() =>
-                                    togglePermission(
-                                      permission.id,
-                                    )
-                                  }
-                                />
-
-                                <div>
-                                  <strong>
-                                    {permission.name}
-                                  </strong>
-
-                                  <span>
-                                    {permission.code}
-                                  </span>
-                                </div>
-                              </label>
-                            ),
-                          )}
-                        </div>
-                      </div>
-                    ),
-                  )}
-                </div>
+                <PermissionMatrix
+                  modules={permissionModules}
+                  selected={selectedSet}
+                  readOnly={isReadOnly}
+                  onChange={next =>
+                    setSelectedPermissions(
+                      [...next],
+                    )
+                  }
+                />
               </section>
 
-              {canManage &&
-                !(
-                  selectedRole.isSystemRole &&
-                  selectedRole.name
-                    .toLowerCase() ===
-                    'superadmin'
-                ) && (
+              {!isReadOnly && (
                   <div className="admin-drawer__actions">
                     <button
                       type="button"

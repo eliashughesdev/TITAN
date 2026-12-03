@@ -748,3 +748,43 @@ input:checked
       );
   }
 }
+
+/* ============================================================
+   PWA / dispositivos con notch: respetar el área segura
+   (barra de inicio de iOS, bordes redondeados en modo standalone).
+   ============================================================ */
+
+@supports (bottom: env(safe-area-inset-bottom)) {
+  .titan-dock {
+    right: max(clamp(10px, 1.6vw, 22px), env(safe-area-inset-right));
+    bottom: max(clamp(8px, 1.4vw, 18px), env(safe-area-inset-bottom));
+  }
+}
+
+/* Teléfonos en horizontal: poca altura, el avatar no debe tapar el contenido. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .titan-dock {
+    width: 70px;
+    height: 100px;
+  }
+
+  .titan-dock__avatar {
+    width: 66px;
+    height: 94px;
+  }
+
+  .titan-dock__toolbar {
+    right: 60px;
+    bottom: 14px;
+  }
+
+  .titan-speech,
+  .titan-preferences,
+  .titan-chat-preview {
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+}

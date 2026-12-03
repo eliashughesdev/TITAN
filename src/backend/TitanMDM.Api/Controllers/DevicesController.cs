@@ -15,13 +15,13 @@ public sealed class DevicesController
     : ControllerBase
 {
     private const string DevicesViewPermission =
-        "devices.view";
+        "devices.inventory.view";
 
     private const string WindowsWorkspacePermission =
-        "workspace.windows.view";
+        "devices.workspace.view";
 
     private const string AndroidWorkspacePermission =
-        "workspace.android.view";
+        "android.workspace.view";
 
     private readonly IDeviceQueryService
         _deviceQueryService;
@@ -36,7 +36,7 @@ public sealed class DevicesController
         _removalService;
 
     private const string DevicesUpdatePermission =
-        "devices.update";
+        "devices.inventory.edit";
 
     public DevicesController(
         IDeviceQueryService deviceQueryService,
@@ -108,7 +108,7 @@ public sealed class DevicesController
         Guid deviceId,
         CancellationToken cancellationToken = default)
     {
-        if (!HasPermission("devices.delete"))
+        if (!HasPermission("devices.inventory.delete"))
             return Forbid();
 
         var context = GetSecurityContext();

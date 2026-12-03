@@ -1,3 +1,4 @@
+using TitanMDM.Application.Security;
 using System.Security.Claims;
 
 using Microsoft.EntityFrameworkCore;
@@ -121,6 +122,8 @@ public sealed class AssistantPrincipalResolver
             account.Email,
             assistantEnabled,
             roles,
-            permissions);
+            PermissionCatalog.EffectivePermissions(
+                roles,
+                permissions));
     }
 }

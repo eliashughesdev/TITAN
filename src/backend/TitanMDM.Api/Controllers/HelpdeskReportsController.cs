@@ -1312,22 +1312,22 @@ private bool CanViewReports()
                 ||
                 string.Equals(
                     claim.Value,
-                    "helpdesk.reports.export",
+                    "helpdesk.export.view",
                     StringComparison.OrdinalIgnoreCase)
                 ||
                 string.Equals(
                     claim.Value,
-                    "helpdesk.admin.access",
+                    "helpdesk.administration.view",
                     StringComparison.OrdinalIgnoreCase)
                 ||
                 string.Equals(
                     claim.Value,
-                    "helpdesk.view",
+                    "helpdesk.tickets.view",
                     StringComparison.OrdinalIgnoreCase)
                 ||
                 string.Equals(
                     claim.Value,
-                    "tickets.view",
+                    "helpdesk.tickets.view",
                     StringComparison.OrdinalIgnoreCase)
             ));
 }
@@ -1341,17 +1341,17 @@ private bool CanExportReports()
             (
                 string.Equals(
                     claim.Value,
-                    "helpdesk.reports.export",
+                    "helpdesk.export.view",
                     StringComparison.OrdinalIgnoreCase)
                 ||
                 string.Equals(
                     claim.Value,
-                    "helpdesk.admin.access",
+                    "helpdesk.administration.view",
                     StringComparison.OrdinalIgnoreCase)
                 ||
                 string.Equals(
                     claim.Value,
-                    "helpdesk.manage",
+                    "helpdesk.administration.edit",
                     StringComparison.OrdinalIgnoreCase)
             ));
 }

@@ -191,7 +191,7 @@ export function WindowsControlCenterPage() {
 
   const canCommand =
     hasPermission(
-      'devices.commands',
+      'devices.commands.edit',
     )
 
   const {

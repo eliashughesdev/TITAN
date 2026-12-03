@@ -32,7 +32,7 @@ vi.mock('../../workspace/WorkspaceContext', () => ({
 describe('ModuleNavigation Android', () => {
   beforeEach(() => {
     authorization.permissions = new Set([
-      'workspace.android.view',
+      'android.workspace.view',
       'android.enterprise.view',
     ])
   })
@@ -53,7 +53,7 @@ describe('ModuleNavigation Android', () => {
   })
 
   it('links the fleet map and geofencing modules for Android geolocation', () => {
-    authorization.permissions.add('geofencing.view')
+    authorization.permissions.add('android.geofencing.view')
 
     render(
       <MemoryRouter initialEntries={['/android/control-center?workspace=android']}>
@@ -93,7 +93,7 @@ describe('ModuleNavigation Android', () => {
   })
 
   it('hides the control center without Android Enterprise view access', () => {
-    authorization.permissions = new Set(['workspace.android.view'])
+    authorization.permissions = new Set(['android.workspace.view'])
 
     render(
       <MemoryRouter initialEntries={['/dashboard?workspace=android']}>

@@ -117,7 +117,7 @@ export function SitesPage() {
 
   const canManage =
     hasPermission(
-      'sites.manage',
+      'settings.sites.edit',
     )
 
   // ==========================================================

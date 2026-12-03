@@ -110,12 +110,11 @@ export function HelpdeskRoutingOperationsPanel({
   } = useAuth()
 
   const canManage = [
-    'helpdesk.routing.manage',
-    'helpdesk.technicians.manage',
-    'helpdesk.groups.manage',
-    'helpdesk.admin.access',
-    'helpdesk.manage',
-    'settings.manage',
+    'helpdesk.technicians.edit',
+    'helpdesk.groups.edit',
+    'helpdesk.administration.view',
+    'helpdesk.administration.edit',
+    'settings.general.edit',
   ].some(hasPermission)
 
   const operationsReadOnly =

@@ -20,10 +20,10 @@ namespace TitanMDM.IntegrationTests;
 public sealed class HelpdeskRoutingAuthorizationTests
 {
     [Theory]
-    [InlineData("helpdesk.routing.view")]
-    [InlineData("helpdesk.admin.access")]
-    [InlineData("helpdesk.ticket.details.view")]
-    [InlineData("settings.manage")]
+    [InlineData("helpdesk.automation.view")]
+    [InlineData("helpdesk.administration.view")]
+    [InlineData("helpdesk.tickets.view")]
+    [InlineData("settings.general.edit")]
     public void View_IsGrantedForKnownReadPermissions(
         string permission)
     {
@@ -34,9 +34,8 @@ public sealed class HelpdeskRoutingAuthorizationTests
     }
 
     [Theory]
-    [InlineData("helpdesk.ticket.assign")]
-    [InlineData("tickets.assign")]
-    [InlineData("helpdesk.routing.manage")]
+    [InlineData("helpdesk.assignment.edit")]
+    [InlineData("helpdesk.automation.edit")]
     public void Manage_IsGrantedForKnownManagePermissions(
         string permission)
     {
@@ -52,7 +51,7 @@ public sealed class HelpdeskRoutingAuthorizationTests
         Assert.False(
             HelpdeskRoutingAuthorization.CanView(
                 Principal(
-                    "devices.view")));
+                    "devices.inventory.view")));
     }
 
     [Fact]
@@ -94,7 +93,7 @@ public sealed class HelpdeskRoutingAuthorizationTests
         Assert.True(
             HelpdeskRoutingAuthorization.CanView(
                 Principal(
-                    "HELPDESK.ROUTING.VIEW")));
+                    "HELPDESK.AUTOMATION.VIEW")));
     }
 
     private static ClaimsPrincipal Principal(

@@ -9,7 +9,7 @@ namespace TitanMDM.Api.Controllers;
 
 [ApiController]
 [Authorize]
-[ModuleAccess("apps.view", "apps.manage")]
+[ModuleAccess("policies.apps.view", "policies.apps.edit")]
 [Route("api/software-packages/deployments")]
 public sealed class SoftwareDeploymentResultsController(
     TitanMdmDbContext db) : ControllerBase

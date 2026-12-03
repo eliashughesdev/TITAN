@@ -18,7 +18,6 @@ using TitanMDM.Infrastructure.DependencyInjection;
 using TitanMDM.Infrastructure.Automation.Enterprise;
 using TitanMDM.Infrastructure.Location;
 using TitanMDM.Infrastructure.Persistence;
-using TitanMDM.Infrastructure.Persistence.Bootstrap;
 
 // ============================================================================
 // WINDOWS SERVICE (produccion IIS)
@@ -48,7 +47,9 @@ builder.Host.UseWindowsService(
     options =>
     {
         options.ServiceName =
-            "TitanMDM.Api";
+            Environment.GetEnvironmentVariable(
+                "TITAN_WINDOWS_SERVICE_NAME")
+            ?? "TitanMDMService";
     });
 
 // ============================================================================
@@ -476,26 +477,20 @@ if (!configuration.GetValue(
         $"BackgroundWorkers:Enabled=false: {ownWorkers.Count} procesos en segundo plano desactivados en esta instancia.");
 }
 
+// ----------------------------------------------------------------------------
+// BOOTSTRAP DE BASE DE DATOS COMO HOSTED SERVICE
+//
+// Se registra DESPUES del filtro anterior para que tambien se ejecute en la
+// instancia HTTP-only. Al correr dentro del ciclo de vida del host, el SCM ya
+// reporto el servicio como iniciado: los reintentos exponenciales de SQL
+// Server no disparan el error 1053 por timeout de arranque.
+// ----------------------------------------------------------------------------
+
+builder.Services.AddHostedService<
+    StartupBootstrapService>();
+
 var app =
     builder.Build();
-
-// ============================================================================
-// DATABASE BOOTSTRAP
-// ============================================================================
-
-using (var scope =
-       app.Services.CreateScope())
-{
-    var bootstrapper =
-        scope
-            .ServiceProvider
-            .GetRequiredService<
-                DatabaseBootstrapper>();
-
-    await bootstrapper
-        .BootstrapAsync();
-
-}
 
 // ============================================================================
 // HTTP PIPELINE
@@ -783,6 +778,19 @@ app.MapGet(
                     StatusCodes
                         .Status503ServiceUnavailable);
     });
+
+// ============================================================================
+// STARTUP PORT VERIFICATION
+//
+// Si el servidor acaba de reiniciar y el puerto aun esta siendo liberado por
+// la instancia anterior, se espera con backoff exponencial en lugar de dejar
+// que Kestrel falle inmediatamente.
+// ============================================================================
+
+await StartupResilience.WaitForHttpPortsAsync(
+    app.Configuration,
+    app.Logger,
+    runningAsWindowsService);
 
 // ============================================================================
 // RUN

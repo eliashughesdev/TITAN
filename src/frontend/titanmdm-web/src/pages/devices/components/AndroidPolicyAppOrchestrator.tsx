@@ -146,8 +146,8 @@ function dateLabel(value?: string | null): string {
 
 export function AndroidPolicyAppOrchestrator() {
   const { hasPermission } = useAuth()
-  const canManage = hasPermission('policies.manage')
-  const canView = hasPermission('policies.view')
+  const canManage = hasPermission('policies.catalog.edit')
+  const canView = hasPermission('policies.catalog.view')
 
   const [policies, setPolicies] = useState<Policy[]>([])
   const [selectedId, setSelectedId] = useState('')

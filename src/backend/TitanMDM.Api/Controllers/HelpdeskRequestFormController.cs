@@ -154,8 +154,8 @@ public sealed class HelpdeskRequestFormController
 
         if (
             !HasAnyPermission(
-                "helpdesk.request.create",
-                "tickets.create"))
+                "helpdesk.requests.edit",
+                "helpdesk.requests.edit"))
         {
             return Forbid();
         }
@@ -175,13 +175,13 @@ public sealed class HelpdeskRequestFormController
             request.Console
             &&
             HasAnyPermission(
-                "helpdesk.agent.access",
-                "helpdesk.admin.access",
-                "helpdesk.ticket.details.view",
-                "helpdesk.view",
-                "tickets.view",
-                "tickets.comment",
-                "helpdesk.manage");
+                "helpdesk.console.view",
+                "helpdesk.administration.view",
+                "helpdesk.tickets.view",
+                "helpdesk.tickets.view",
+                "helpdesk.tickets.view",
+                "helpdesk.replies.edit",
+                "helpdesk.administration.edit");
 
         try
         {
@@ -236,10 +236,10 @@ public sealed class HelpdeskRequestFormController
 
         if (
             !HasAnyPermission(
-                "helpdesk.groups.manage",
-                "helpdesk.admin.access",
-                "helpdesk.manage",
-                "settings.manage"))
+                "helpdesk.groups.edit",
+                "helpdesk.administration.view",
+                "helpdesk.administration.edit",
+                "settings.general.edit"))
         {
             return Forbid();
         }
@@ -302,14 +302,14 @@ public sealed class HelpdeskRequestFormController
     private bool CanUsePortal()
     {
         return HasAnyPermission(
-            "helpdesk.portal.access",
-            "helpdesk.request.create",
-            "helpdesk.request.own.view",
-            "helpdesk.agent.access",
-            "helpdesk.admin.access",
-            "tickets.create",
-            "helpdesk.view",
-            "tickets.view");
+            "helpdesk.portal.view",
+            "helpdesk.requests.edit",
+            "helpdesk.requests.view",
+            "helpdesk.console.view",
+            "helpdesk.administration.view",
+            "helpdesk.requests.edit",
+            "helpdesk.tickets.view",
+            "helpdesk.tickets.view");
     }
 
     private bool HasAnyPermission(

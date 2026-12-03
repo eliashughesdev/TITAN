@@ -25,6 +25,10 @@ import {
   NotificationProvider,
 } from './notifications/NotificationContext'
 
+import {
+  registerPwa,
+} from './pwa/pwa'
+
 import './index.css'
 
 import './styles/titan-modules-a.css'
@@ -84,6 +88,8 @@ const queryClient =
       },
     },
   })
+
+registerPwa()
 
 createRoot(
   document.getElementById(

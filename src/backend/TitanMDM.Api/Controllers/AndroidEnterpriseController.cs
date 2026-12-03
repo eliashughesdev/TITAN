@@ -216,7 +216,7 @@ public sealed class AndroidEnterpriseController
 
     [HttpDelete("enrollments/{id:guid}")]
     [RequireAnyPermission(
-        PermissionCodes.AndroidEnterprise.Manage)]
+        PermissionCodes.AndroidEnterprise.Delete)]
     public async Task<IActionResult> RevokeEnrollment(
         Guid id,
         CancellationToken cancellationToken)
@@ -353,7 +353,7 @@ public sealed class AndroidEnterpriseController
     }
 
     [HttpDelete("managed-play/applications/{applicationId:guid}")]
-    [RequireAnyPermission(PermissionCodes.AndroidEnterprise.Manage)]
+    [RequireAnyPermission(PermissionCodes.AndroidEnterprise.Delete)]
     public async Task<IActionResult> RemoveManagedPlayApplication(
         Guid applicationId,
         CancellationToken cancellationToken)
@@ -468,7 +468,7 @@ public sealed class AndroidEnterpriseController
     }
 
     [HttpDelete("launcher-assets/{assetId:guid}")]
-    [RequireAnyPermission(PermissionCodes.AndroidEnterprise.Manage)]
+    [RequireAnyPermission(PermissionCodes.AndroidEnterprise.Delete)]
     public IActionResult DeleteLauncherAsset(Guid assetId)
     {
         var organizationId = GetOrganizationId();

@@ -109,7 +109,7 @@ export function UsersPage() {
 
   const canManage =
     hasPermission(
-      'users.manage',
+      'settings.users.edit',
     )
 
   const [users, setUsers] =

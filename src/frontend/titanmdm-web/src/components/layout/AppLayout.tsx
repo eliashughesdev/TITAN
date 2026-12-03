@@ -390,7 +390,7 @@ export function AppLayout() {
             )}
 
           {isPonches &&
-            hasPermission('ponches.fiorella.use') && (
+            hasPermission('ai.fiorella.view') && (
               <FiorellaController />
             )}
         </div>

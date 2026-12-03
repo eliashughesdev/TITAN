@@ -176,7 +176,7 @@ public sealed class VirtualAgentController : ControllerBase
         // La concesión del asistente no sustituye los permisos
         // funcionales del usuario conectado.
         if (!identity.Permissions.Contains(
-                "tickets.create",
+                "helpdesk.requests.edit",
                 StringComparer.OrdinalIgnoreCase))
         {
             return Forbid();
@@ -334,7 +334,7 @@ public sealed class VirtualAgentController : ControllerBase
         };
 
         if (identity.Permissions.Contains(
-                "tickets.create",
+                "helpdesk.requests.edit",
                 StringComparer.OrdinalIgnoreCase))
         {
             tools.Add("helpdesk.create_ticket");

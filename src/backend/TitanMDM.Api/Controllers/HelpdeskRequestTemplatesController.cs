@@ -32,22 +32,22 @@ public sealed class HelpdeskRequestTemplatesController
 
     private bool CanManage =>
         HasAnyPermission(
-            "helpdesk.templates.manage",
-            "helpdesk.admin.access",
-            "helpdesk.manage",
-            "settings.manage");
+            "helpdesk.templates.edit",
+            "helpdesk.administration.view",
+            "helpdesk.administration.edit",
+            "settings.general.edit");
 
     private bool CanView =>
         CanManage
         ||
         HasAnyPermission(
             "helpdesk.templates.view",
-            "helpdesk.portal.access",
-            "helpdesk.request.create",
-            "helpdesk.request.own.view",
-            "tickets.create",
-            "tickets.view",
-            "helpdesk.view");
+            "helpdesk.portal.view",
+            "helpdesk.requests.edit",
+            "helpdesk.requests.view",
+            "helpdesk.requests.edit",
+            "helpdesk.tickets.view",
+            "helpdesk.tickets.view");
 
     // ============================================================
     // LIST

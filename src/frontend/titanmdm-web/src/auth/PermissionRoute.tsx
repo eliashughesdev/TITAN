@@ -133,16 +133,16 @@ export function PermissionRoute({
     ||
     (
       requiredWorkspacePermission ===
-        'workspace.ponches.view'
+        'ponches.workspace.view'
       &&
       hasPermission(
-        'ponches.manage',
+        'ponches.administration.edit',
       )
     )
     ||
     (
       requiredWorkspacePermission ===
-        'workspace.helpdesk.view'
+        'helpdesk.workspace.view'
       &&
       (
         canUseHelpdeskPortal(

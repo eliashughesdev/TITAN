@@ -11,9 +11,9 @@ namespace TitanMDM.Api.Controllers;
 [Authorize]
 public sealed class EntraIdSettingsController : ControllerBase
 {
-    private const string SettingsManage = "settings.manage";
-    private const string HelpdeskManage = "helpdesk.manage";
-    private const string TicketsView = "tickets.view";
+    private const string SettingsManage = "settings.general.edit";
+    private const string HelpdeskManage = "helpdesk.administration.edit";
+    private const string TicketsView = "helpdesk.tickets.view";
 
     private readonly IEntraIdDirectoryService _entraIdDirectoryService;
 

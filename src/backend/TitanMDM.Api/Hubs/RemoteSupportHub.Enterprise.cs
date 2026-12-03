@@ -74,7 +74,7 @@ public sealed partial class RemoteSupportHub
         int maxWidth,
         int maxFps)
     {
-        var session = await GetHumanSessionAsync(sessionId, "remote.manage");
+        var session = await GetHumanSessionAsync(sessionId, "remote.sessions.edit");
         await RequireControlLeaseAsync(session);
 
         preset = (preset ?? "auto").Trim().ToLowerInvariant();
@@ -110,7 +110,7 @@ public sealed partial class RemoteSupportHub
 
     public async Task<object> SendSecureAttention(Guid sessionId)
     {
-        var session = await GetHumanSessionAsync(sessionId, "remote.manage");
+        var session = await GetHumanSessionAsync(sessionId, "remote.sessions.edit");
 
         if (!session.AllowKeyboard)
         {
@@ -149,7 +149,7 @@ public sealed partial class RemoteSupportHub
         string fileName,
         long sizeBytes)
     {
-        var session = await GetHumanSessionAsync(sessionId, "remote.manage");
+        var session = await GetHumanSessionAsync(sessionId, "remote.sessions.edit");
         RequireFileTransfer(session);
         await RequireControlLeaseAsync(session);
 

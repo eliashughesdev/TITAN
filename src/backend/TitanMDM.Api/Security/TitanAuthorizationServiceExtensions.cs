@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 
 namespace TitanMDM.Api.Security;
@@ -15,6 +16,10 @@ public static class TitanAuthorizationServiceExtensions
         services.AddSingleton<
             IAuthorizationHandler,
             PermissionAuthorizationHandler>();
+
+        services.AddSingleton<
+            IClaimsTransformation,
+            LegacyPermissionClaimsTransformation>();
 
         return services;
     }

@@ -93,7 +93,7 @@ public sealed class InventoryController : ControllerBase
 
             cancellationToken,
 
-            "inventory.view");
+            "inventory.operations.view");
     }
 
     // ============================================================
@@ -224,7 +224,7 @@ public sealed class InventoryController : ControllerBase
 
             cancellationToken,
 
-            "inventory.view");
+            "inventory.operations.view");
     }
 
     [HttpGet("assets/{assetTag}")]
@@ -269,7 +269,7 @@ public sealed class InventoryController : ControllerBase
 
             cancellationToken,
 
-            "inventory.view");
+            "inventory.operations.view");
     }
 
     // ============================================================
@@ -409,7 +409,7 @@ public sealed class InventoryController : ControllerBase
 
             cancellationToken,
 
-            "inventory.view");
+            "inventory.operations.view");
     }
 
     [HttpPost("deliveries")]
@@ -431,7 +431,7 @@ public sealed class InventoryController : ControllerBase
 
             cancellationToken,
 
-            "inventory.manage");
+            "inventory.operations.edit");
     }
 
     // ============================================================
@@ -503,7 +503,7 @@ public sealed class InventoryController : ControllerBase
 
             cancellationToken,
 
-            "inventory.view");
+            "inventory.operations.view");
     }
 
     // ============================================================
@@ -575,7 +575,7 @@ public sealed class InventoryController : ControllerBase
 
             cancellationToken,
 
-            "inventory.view");
+            "inventory.operations.view");
     }
 
     // ============================================================
@@ -647,7 +647,7 @@ public sealed class InventoryController : ControllerBase
 
             cancellationToken,
 
-            "inventory.view");
+            "inventory.operations.view");
     }
 
     // ============================================================
@@ -725,7 +725,7 @@ public sealed class InventoryController : ControllerBase
 
             cancellationToken,
 
-            "inventory.view");
+            "inventory.operations.view");
     }
 
     [HttpPost("sessions")]
@@ -747,7 +747,7 @@ public sealed class InventoryController : ControllerBase
 
             cancellationToken,
 
-            "inventory.manage");
+            "inventory.operations.edit");
     }
 
     // ============================================================
@@ -855,7 +855,7 @@ public sealed class InventoryController : ControllerBase
 
             cancellationToken,
 
-            "inventory.view");
+            "inventory.operations.view");
     }
 
     // ============================================================
@@ -924,7 +924,7 @@ public sealed class InventoryController : ControllerBase
 
             cancellationToken,
 
-            "inventory.view");
+            "inventory.operations.view");
     }
 
     // ============================================================
@@ -1048,7 +1048,7 @@ public sealed class InventoryController : ControllerBase
 
         var manage =
             HasPermission(
-                "inventory.manage");
+                "inventory.operations.edit");
 
         var operations =
             InventoryAccess.Operations(
@@ -1219,7 +1219,7 @@ public sealed class InventoryController : ControllerBase
 
         var manage =
             HasPermission(
-                "inventory.manage");
+                "inventory.operations.edit");
 
         var operations =
             InventoryAccess.Operations(
@@ -1470,11 +1470,11 @@ public sealed class InventoryController : ControllerBase
     {
         var manage =
             HasPermission(
-                "inventory.manage");
+                "inventory.operations.edit");
 
         if (!manage &&
             !HasPermission(
-                "workspace.inventory.view"))
+                "inventory.workspace.view"))
         {
             return Forbid();
         }
@@ -1683,14 +1683,14 @@ public static class InventoryAccess
             new(
                 StringComparer.OrdinalIgnoreCase)
             {
-                ["inventory.view"] =
+                ["inventory.operations.view"] =
                 [
                     "inventory.read",
                     "devices.read",
                     "zk.read"
                 ],
 
-                ["inventory.manage"] =
+                ["inventory.operations.edit"] =
                 [
                     "inventory.read",
                     "inventory.write",
@@ -1749,7 +1749,7 @@ public static class InventoryAccess
                         pair.Value);
 
         if (granted.Contains(
-                "inventory.manage"))
+                "inventory.operations.edit"))
         {
             values =
                 Map.Values
@@ -1822,8 +1822,8 @@ public static class InventoryAccess
             if (action == "assets")
             {
                 return read
-                    ? new[] { "inventory.view" }
-                    : new[] { "inventory.manage" };
+                    ? new[] { "inventory.operations.view" }
+                    : new[] { "inventory.operations.edit" };
             }
 
             if (action == "asset" &&
@@ -1831,57 +1831,57 @@ public static class InventoryAccess
                 parts[2].IsNumeric())
             {
                 return read
-                    ? new[] { "inventory.view" }
-                    : new[] { "inventory.manage" };
+                    ? new[] { "inventory.operations.view" }
+                    : new[] { "inventory.operations.edit" };
             }
 
             if (action == "deliveries")
             {
                 return read
-                    ? new[] { "inventory.view" }
-                    : new[] { "inventory.manage" };
+                    ? new[] { "inventory.operations.view" }
+                    : new[] { "inventory.operations.edit" };
             }
 
             if (action == "returns")
             {
                 return read
-                    ? new[] { "inventory.view" }
-                    : new[] { "inventory.manage" };
+                    ? new[] { "inventory.operations.view" }
+                    : new[] { "inventory.operations.edit" };
             }
 
             if (action == "receptions")
             {
                 return read
-                    ? new[] { "inventory.view" }
-                    : new[] { "inventory.manage" };
+                    ? new[] { "inventory.operations.view" }
+                    : new[] { "inventory.operations.edit" };
             }
 
             if (action == "employees")
             {
                 return read
-                    ? new[] { "inventory.view" }
-                    : new[] { "inventory.manage" };
+                    ? new[] { "inventory.operations.view" }
+                    : new[] { "inventory.operations.edit" };
             }
 
             if (action == "sessions")
             {
                 return read
-                    ? new[] { "inventory.view" }
-                    : new[] { "inventory.manage" };
+                    ? new[] { "inventory.operations.view" }
+                    : new[] { "inventory.operations.edit" };
             }
 
             if (action == "counts")
             {
                 return read
-                    ? new[] { "inventory.view" }
-                    : new[] { "inventory.manage" };
+                    ? new[] { "inventory.operations.view" }
+                    : new[] { "inventory.operations.edit" };
             }
 
             if (action == "history")
             {
                 return read
                     ? new[] { "inventory.history.view" }
-                    : new[] { "inventory.manage" };
+                    : new[] { "inventory.operations.edit" };
             }
 
             if (action == "assets" &&
@@ -1889,13 +1889,13 @@ public static class InventoryAccess
                 parts[2] == "search")
             {
                 return read
-                    ? new[] { "inventory.view" }
-                    : new[] { "inventory.manage" };
+                    ? new[] { "inventory.operations.view" }
+                    : new[] { "inventory.operations.edit" };
             }
 
             return read
-                ? new[] { "inventory.view" }
-                : new[] { "inventory.manage" };
+                ? new[] { "inventory.operations.view" }
+                : new[] { "inventory.operations.edit" };
         }
 
         return [];

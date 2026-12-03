@@ -81,8 +81,7 @@ public sealed class ItamController : ControllerBase
 
     [HttpDelete("catalogs/{kind}/{id}")]
     [RequireAnyPermission(
-        PermissionCodes.Inventory.CatalogsManage,
-        PermissionCodes.Inventory.Manage)]
+        PermissionCodes.Inventory.CatalogsDelete)]
     public async Task<IActionResult> DeleteCatalogItem(
         string kind,
         string id,
@@ -262,8 +261,7 @@ public sealed class ItamController : ControllerBase
 
     [HttpDelete("assets/{id}")]
     [RequireAnyPermission(
-        PermissionCodes.Inventory.AssetsManage,
-        PermissionCodes.Inventory.Manage)]
+        PermissionCodes.Inventory.AssetsDelete)]
     public async Task<IActionResult> DeleteAsset(
         string id,
         CancellationToken cancellationToken)
@@ -360,8 +358,7 @@ public sealed class ItamController : ControllerBase
 
     [HttpDelete("employees/{id}")]
     [RequireAnyPermission(
-        PermissionCodes.Inventory.Manage,
-        PermissionCodes.Inventory.AssetsManage)]
+        PermissionCodes.Inventory.EmployeesDelete)]
     public async Task<IActionResult> DeleteEmployee(
         string id,
         CancellationToken cancellationToken)

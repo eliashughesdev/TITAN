@@ -1,6 +1,7 @@
 import {
   Bell,
   ChevronDown,
+  Download,
   Grid2X2,
   LogOut,
   Search,
@@ -29,6 +30,15 @@ import {
   useNotifications,
 } from '../../notifications/NotificationContext'
 
+import {
+  isStandalone,
+  useInstallPrompt,
+} from '../../pwa/pwa'
+
+import {
+  InstallAppDialog,
+} from '../../pwa/InstallAppDialog'
+
 function relativeTime(iso: string): string {
   const diffMinutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
   if (!Number.isFinite(diffMinutes)) return ''
@@ -45,6 +55,12 @@ export function Header() {
     logout,
   } =
     useAuth()
+
+  const installPrompt =
+    useInstallPrompt()
+
+  const [installOpen, setInstallOpen] =
+    useState(false)
 
   const {
     activeModule,
@@ -294,6 +310,33 @@ export function Header() {
          ====================================================== */}
 
       <div className="app-header__actions">
+        {!isStandalone() && (
+          <button
+            type="button"
+            className="header-icon-button"
+            aria-label="Instalar TitanMDM como aplicación"
+            title="Instalar TitanMDM como aplicación"
+            onClick={() => {
+              // Instalación nativa si el navegador la ofrece (Android,
+              // Edge/Chrome); en iOS y demás casos, guía en un modal.
+              if (installPrompt.available) {
+                void installPrompt.install()
+              } else {
+                setInstallOpen(true)
+              }
+            }}
+          >
+            <Download
+              size={19}
+            />
+          </button>
+        )}
+
+        <InstallAppDialog
+          open={installOpen}
+          onClose={() => setInstallOpen(false)}
+        />
+
         <div
           className="header-notifications"
           ref={
@@ -502,6 +545,26 @@ export function Header() {
               </div>
 
               <div className="user-dropdown__divider" />
+
+              {/*
+                Guía en un modal (sin navegar): el certificado se descarga
+                de /api/pwa/root-ca en el mismo origen, sea IP, Tailscale
+                o nombre.
+              */}
+              <button
+                type="button"
+                className="user-dropdown__logout user-dropdown__item--neutral"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setInstallOpen(true)
+                }}
+              >
+                <Download
+                  size={17}
+                />
+
+                Certificado e instalar app
+              </button>
 
               <button
                 type="button"

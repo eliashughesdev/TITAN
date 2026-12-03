@@ -45,13 +45,13 @@ public sealed class HelpdeskTicketAttachmentsAuthorizationTests
     : IDisposable
 {
     private const string PortalAccess =
-        "helpdesk.portal.access";
+        "helpdesk.portal.view";
 
     private const string AgentAccess =
-        "helpdesk.agent.access";
+        "helpdesk.console.view";
 
     private const string InternalNote =
-        "helpdesk.ticket.internal-note";
+        "helpdesk.internal-notes.edit";
 
     private readonly string _root =
         Path.Combine(

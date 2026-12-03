@@ -31,13 +31,13 @@ public sealed class HelpdeskTechnicianEligibilityTests
             await SeedTechnicianAsync(
                 db,
                 organizationId,
-                "helpdesk.ticket.take");
+                "helpdesk.self-assignment.edit");
 
         var inactive =
             await SeedTechnicianAsync(
                 db,
                 organizationId,
-                "helpdesk.ticket.assign");
+                "helpdesk.assignment.edit");
 
         inactive.Deactivate();
 
@@ -69,12 +69,12 @@ public sealed class HelpdeskTechnicianEligibilityTests
             await SeedTechnicianAsync(
                 db,
                 organizationId,
-                "helpdesk.ticket.take");
+                "helpdesk.self-assignment.edit");
 
         var unrelated = await SeedTechnicianAsync(
             db,
             organizationId,
-            "devices.view");
+            "devices.inventory.view");
 
         var ids = await HelpdeskTechnicianEligibility
             .EligibleTechnicianIds(
@@ -103,13 +103,13 @@ public sealed class HelpdeskTechnicianEligibilityTests
             await SeedTechnicianAsync(
                 db,
                 organizationId,
-                "helpdesk.ticket.take");
+                "helpdesk.self-assignment.edit");
 
         var foreign =
             await SeedTechnicianAsync(
                 db,
                 otherOrganizationId,
-                "helpdesk.ticket.take");
+                "helpdesk.self-assignment.edit");
 
         var ids = await HelpdeskTechnicianEligibility
             .EligibleTechnicianIds(

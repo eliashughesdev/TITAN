@@ -8,23 +8,23 @@ export function resolveRequiredWorkspacePermission(
     .toLowerCase()
 
   if (requestedWorkspace === 'windows') {
-    return 'workspace.windows.view'
+    return 'devices.workspace.view'
   }
 
   if (requestedWorkspace === 'android') {
-    return 'workspace.android.view'
+    return 'android.workspace.view'
   }
 
   if (requestedWorkspace === 'helpdesk') {
-    return 'workspace.helpdesk.view'
+    return 'helpdesk.workspace.view'
   }
 
   if (requestedWorkspace === 'administration') {
-    return 'workspace.administration.view'
+    return 'settings.workspace.view'
   }
 
   if (requestedWorkspace === 'ponches') {
-    return 'workspace.ponches.view'
+    return 'ponches.workspace.view'
   }
 
   if (requestedWorkspace === 'inventory') {
@@ -37,7 +37,7 @@ export function resolveRequiredWorkspacePermission(
     (pathname.startsWith('/devices/') &&
       pathname.endsWith('/control-center'))
   ) {
-    return 'workspace.windows.view'
+    return 'devices.workspace.view'
   }
 
   if (
@@ -50,7 +50,7 @@ export function resolveRequiredWorkspacePermission(
     pathname === '/fleet-map' ||
     pathname.startsWith('/fleet-map/')
   ) {
-    return 'workspace.android.view'
+    return 'android.workspace.view'
   }
 
   if (
@@ -65,7 +65,7 @@ export function resolveRequiredWorkspacePermission(
     pathname === '/audit' ||
     pathname.startsWith('/audit/')
   ) {
-    return 'workspace.administration.view'
+    return 'settings.workspace.view'
   }
 
   if (
@@ -74,14 +74,14 @@ export function resolveRequiredWorkspacePermission(
     pathname === '/my-support' ||
     pathname.startsWith('/my-support/')
   ) {
-    return 'workspace.helpdesk.view'
+    return 'helpdesk.workspace.view'
   }
 
   if (
     pathname === '/ponches' ||
     pathname.startsWith('/ponches/')
   ) {
-    return 'workspace.ponches.view'
+    return 'ponches.workspace.view'
   }
 
   return null

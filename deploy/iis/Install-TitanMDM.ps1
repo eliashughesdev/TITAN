@@ -461,6 +461,7 @@ if (Test-Path $agentTarget) {
 $environmentValues = [ordered]@{
     "ASPNETCORE_ENVIRONMENT" = $AspNetCoreEnvironment
     "DOTNET_ENVIRONMENT" = $AspNetCoreEnvironment
+    "TITAN_WINDOWS_SERVICE_NAME" = $ServiceName
     "DataProtection__KeyRingPath" = (Join-Path $dataRoot "DataProtectionKeys")
     "Ponches__BaseUrl" = "http://127.0.0.1:$PonchesPort"
     "PythonService__Enabled" = $(if ($PonchesMode -eq "Supervised") { "true" } else { "false" })

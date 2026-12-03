@@ -66,11 +66,11 @@ export function SettingsPage() {
     )
     ||
     hasPermission(
-      'helpdesk.manage',
+      'helpdesk.administration.edit',
     )
     ||
     hasPermission(
-      'settings.manage',
+      'settings.general.edit',
     )
 
   const sections:
@@ -106,9 +106,9 @@ export function SettingsPage() {
               helpdeskPermissions
                 .adminAccess,
 
-              'helpdesk.manage',
+              'helpdesk.administration.edit',
 
-              'settings.manage',
+              'settings.general.edit',
             ],
 
             badge:
@@ -138,9 +138,9 @@ export function SettingsPage() {
               helpdeskPermissions
                 .adminAccess,
 
-              'helpdesk.manage',
+              'helpdesk.administration.edit',
 
-              'settings.manage',
+              'settings.general.edit',
             ],
 
             badge:
@@ -169,9 +169,9 @@ export function SettingsPage() {
     helpdeskPermissions
       .adminAccess,
 
-    'helpdesk.manage',
+    'helpdesk.administration.edit',
 
-    'settings.manage',
+    'settings.general.edit',
   ],
 
   badge:
@@ -195,9 +195,9 @@ export function SettingsPage() {
               helpdeskPermissions
                 .adminAccess,
 
-              'helpdesk.manage',
+              'helpdesk.administration.edit',
 
-              'settings.manage',
+              'settings.general.edit',
             ],
 
             badge:
@@ -227,7 +227,7 @@ export function SettingsPage() {
               helpdeskPermissions
                 .adminAccess,
 
-              'helpdesk.manage',
+              'helpdesk.administration.edit',
             ],
           },
 
@@ -254,7 +254,7 @@ export function SettingsPage() {
               helpdeskPermissions
                 .adminAccess,
 
-              'helpdesk.manage',
+              'helpdesk.administration.edit',
             ],
           },
 
@@ -287,7 +287,7 @@ export function SettingsPage() {
               helpdeskPermissions
                 .adminAccess,
 
-              'helpdesk.manage',
+              'helpdesk.administration.edit',
             ],
           },
 
@@ -314,7 +314,7 @@ export function SettingsPage() {
               helpdeskPermissions
                 .adminAccess,
 
-              'helpdesk.manage',
+              'helpdesk.administration.edit',
             ],
           },
 
@@ -341,7 +341,7 @@ export function SettingsPage() {
               helpdeskPermissions
                 .adminAccess,
 
-              'helpdesk.manage',
+              'helpdesk.administration.edit',
             ],
           },
         ],
@@ -372,8 +372,8 @@ export function SettingsPage() {
               Cpu,
 
             permissions: [
-              'settings.view',
-              'settings.manage',
+              'settings.general.view',
+              'settings.general.edit',
             ],
 
             badge:
@@ -393,9 +393,9 @@ export function SettingsPage() {
               ShieldCheck,
 
             permissions: [
-              'roles.view',
-              'roles.manage',
-              'settings.manage',
+              'settings.roles.view',
+              'settings.roles.edit',
+              'settings.general.edit',
             ],
           },
 
@@ -413,9 +413,9 @@ export function SettingsPage() {
               Building2,
 
             permissions: [
-              'sites.view',
-              'sites.manage',
-              'settings.manage',
+              'settings.sites.view',
+              'settings.sites.edit',
+              'settings.general.edit',
             ],
           },
         ],

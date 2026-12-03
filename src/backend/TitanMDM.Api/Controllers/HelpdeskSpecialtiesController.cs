@@ -104,11 +104,11 @@ public sealed class HelpdeskSpecialtiesController : ControllerBase
             claim.Type == "permission" &&
             (string.Equals(
                  claim.Value,
-                 "helpdesk.manage",
+                 "helpdesk.administration.edit",
                  StringComparison.OrdinalIgnoreCase) ||
              string.Equals(
                  claim.Value,
-                 "settings.manage",
+                 "settings.general.edit",
                  StringComparison.OrdinalIgnoreCase)));
 
     private bool TryGetOrganization(out Guid organizationId)

@@ -209,9 +209,9 @@ export function HelpdeskAdminHome() {
               helpdeskPermissions
                 .adminAccess,
 
-              'helpdesk.manage',
+              'helpdesk.administration.edit',
 
-              'settings.manage',
+              'settings.general.edit',
             ],
           },
         ],
@@ -242,9 +242,9 @@ export function HelpdeskAdminHome() {
               helpdeskPermissions
                 .adminAccess,
 
-              'helpdesk.manage',
+              'helpdesk.administration.edit',
 
-              'settings.manage',
+              'settings.general.edit',
             ],
           },
 

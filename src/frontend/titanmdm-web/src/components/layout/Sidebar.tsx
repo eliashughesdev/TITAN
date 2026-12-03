@@ -63,17 +63,17 @@ export function Sidebar({
 
   const canWindows =
     hasPermission(
-      'workspace.windows.view',
+      'devices.workspace.view',
     )
 
   const canAndroid =
     hasPermission(
-      'workspace.android.view',
+      'android.workspace.view',
     )
 
   const canHelpdesk =
     hasPermission(
-      'workspace.helpdesk.view',
+      'helpdesk.workspace.view',
     )
     ||
     canUseHelpdeskPortal(
@@ -81,64 +81,64 @@ export function Sidebar({
     )
     ||
     hasPermission(
-      'helpdesk.agent.access',
+      'helpdesk.console.view',
     )
     ||
     hasPermission(
-      'helpdesk.admin.access',
+      'helpdesk.administration.view',
     )
 
   const hasAdministrationFeature =
     hasPermission(
-      'settings.view',
+      'settings.general.view',
     )
     ||
     hasPermission(
-      'settings.manage',
+      'settings.general.edit',
     )
     ||
     hasPermission(
-      'users.view',
+      'settings.users.view',
     )
     ||
     hasPermission(
-      'users.manage',
+      'settings.users.edit',
     )
     ||
     hasPermission(
-      'roles.view',
+      'settings.roles.view',
     )
     ||
     hasPermission(
-      'roles.manage',
+      'settings.roles.edit',
     )
     ||
     hasPermission(
-      'sites.view',
+      'settings.sites.view',
     )
     ||
     hasPermission(
-      'sites.manage',
+      'settings.sites.edit',
     )
     ||
     hasPermission(
-      'audit.view',
+      'settings.audit.view',
     )
 
   const canAdmin =
     hasPermission(
-      'workspace.administration.view',
+      'settings.workspace.view',
     )
     &&
     hasAdministrationFeature
 
   const canPonches =
     hasPermission(
-      'workspace.ponches.view',
+      'ponches.workspace.view',
     )
     ||
     hasPermission(
-      'ponches.manage',
+      'ponches.administration.edit',
     )
 
   const canInventory =

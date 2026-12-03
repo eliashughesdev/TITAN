@@ -68,7 +68,7 @@ public sealed class UsersController
     {
         if (
             !HasPermission(
-                "users.view"))
+                "settings.users.view"))
         {
             return Forbid();
         }
@@ -210,7 +210,7 @@ public sealed class UsersController
     {
         if (
             !HasPermission(
-                "users.view"))
+                "settings.users.view"))
         {
             return Forbid();
         }
@@ -343,7 +343,7 @@ public sealed class UsersController
     {
         if (
             !HasPermission(
-                "users.manage"))
+                "settings.users.edit"))
         {
             return Forbid();
         }
@@ -597,7 +597,7 @@ public sealed class UsersController
     {
         if (
             !HasPermission(
-                "users.manage"))
+                "settings.users.edit"))
         {
             return Forbid();
         }
@@ -777,7 +777,7 @@ public sealed class UsersController
     {
         if (
             !HasPermission(
-                "users.manage"))
+                "settings.users.edit"))
         {
             return Forbid();
         }
@@ -823,7 +823,7 @@ public sealed class UsersController
     {
         if (
             !HasPermission(
-                "users.manage"))
+                "settings.users.edit"))
         {
             return Forbid();
         }
@@ -886,7 +886,7 @@ public sealed class UsersController
     {
         if (
             !HasPermission(
-                "users.manage"))
+                "settings.users.edit"))
         {
             return Forbid();
         }
@@ -956,10 +956,10 @@ public sealed class UsersController
     {
         if (
             !HasPermission(
-                "users.manage")
+                "settings.users.edit")
             ||
             !HasPermission(
-                "roles.manage"))
+                "settings.roles.edit"))
         {
             return Forbid();
         }

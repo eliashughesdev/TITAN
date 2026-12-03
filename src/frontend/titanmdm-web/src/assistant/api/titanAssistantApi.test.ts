@@ -48,7 +48,7 @@ describe('titanAssistantApi contracts', () => {
             title: 'Listar dispositivos',
             description: 'Inventario',
             kind: 0,
-            requiredPermissions: ['devices.view'],
+            requiredPermissions: ['devices.inventory.view'],
           },
         ],
       },

@@ -1008,19 +1008,19 @@ public sealed class HelpdeskMailSettingsController
     {
         return HasAnyPermission(
             "helpdesk.mail.view",
-            "helpdesk.mail.manage",
-            "helpdesk.admin.access",
-            "helpdesk.manage",
-            "settings.manage");
+            "helpdesk.mail.edit",
+            "helpdesk.administration.view",
+            "helpdesk.administration.edit",
+            "settings.general.edit");
     }
 
     private bool CanManageMail()
     {
         return HasAnyPermission(
-            "helpdesk.mail.manage",
-            "helpdesk.admin.access",
-            "helpdesk.manage",
-            "settings.manage");
+            "helpdesk.mail.edit",
+            "helpdesk.administration.view",
+            "helpdesk.administration.edit",
+            "settings.general.edit");
     }
 
     private bool HasAnyPermission(

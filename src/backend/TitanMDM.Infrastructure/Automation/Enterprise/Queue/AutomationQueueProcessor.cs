@@ -423,7 +423,7 @@ internal sealed class AutomationQueueProcessor
          * AUT-1.8 — Puerta de autorización global.
          *
          * Toda ejecución real exige el permiso
-         * "automation.execute" del actor efectivo. Se deniega
+         * "automation.execution.edit" del actor efectivo. Se deniega
          * cerrado ante actor desconocido o sin permiso.
          */
         if (!item.Simulated &&
@@ -571,7 +571,7 @@ internal sealed class AutomationQueueProcessor
             /*
              * AUT-1.8 — Autorización por acción. Cada acción
              * puede exigir un permiso adicional (p. ej.
-             * "devices.commands") y el actor debe poder
+             * "devices.commands.edit") y el actor debe poder
              * operar sobre el dispositivo destino.
              */
             var denial = await AuthorizeActionAsync(

@@ -1372,25 +1372,25 @@ public sealed class HelpdeskGroupPlanningController
     {
         return HasAnyPermission(
             "helpdesk.groups.view",
-            "helpdesk.groups.manage",
+            "helpdesk.groups.edit",
             "helpdesk.technicians.view",
-            "helpdesk.technicians.manage",
+            "helpdesk.technicians.edit",
             "helpdesk.schedules.view",
-            "helpdesk.schedules.manage",
-            "helpdesk.admin.access",
-            "helpdesk.manage",
-            "settings.manage");
+            "helpdesk.schedules.edit",
+            "helpdesk.administration.view",
+            "helpdesk.administration.edit",
+            "settings.general.edit");
     }
 
     private bool CanManage()
     {
         return HasAnyPermission(
-            "helpdesk.groups.manage",
-            "helpdesk.technicians.manage",
-            "helpdesk.schedules.manage",
-            "helpdesk.admin.access",
-            "helpdesk.manage",
-            "settings.manage");
+            "helpdesk.groups.edit",
+            "helpdesk.technicians.edit",
+            "helpdesk.schedules.edit",
+            "helpdesk.administration.view",
+            "helpdesk.administration.edit",
+            "settings.general.edit");
     }
 
     private bool

@@ -48,6 +48,10 @@ public sealed class TitanMdmDbContext
         RolePermissions =>
             Set<RolePermission>();
 
+    public DbSet<ArchivedRolePermission>
+        ArchivedRolePermissions =>
+            Set<ArchivedRolePermission>();
+
     public DbSet<RefreshToken>
         RefreshTokens =>
             Set<RefreshToken>();

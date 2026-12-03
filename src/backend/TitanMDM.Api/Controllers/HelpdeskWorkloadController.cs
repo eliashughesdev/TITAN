@@ -602,20 +602,20 @@ public sealed class HelpdeskWorkloadController
     private bool CanView()
     {
         return HasAnyPermission(
-            "helpdesk.agent.access",
-            "helpdesk.admin.access",
+            "helpdesk.console.view",
+            "helpdesk.administration.view",
 
-            "helpdesk.inbox.my-work",
-            "helpdesk.inbox.unassigned",
-            "helpdesk.inbox.all",
+            "helpdesk.my-work.view",
+            "helpdesk.unassigned.view",
+            "helpdesk.all-tickets.view",
             "helpdesk.kanban.view",
 
-            "helpdesk.ticket.details.view",
+            "helpdesk.tickets.view",
 
             // Legacy
-            "helpdesk.view",
-            "tickets.view",
-            "helpdesk.manage");
+            "helpdesk.tickets.view",
+            "helpdesk.tickets.view",
+            "helpdesk.administration.edit");
     }
 
     private bool HasAnyPermission(

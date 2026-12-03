@@ -44,7 +44,7 @@ public sealed class AssistantToolRegistryTests
                     "Listar",
                     "desc",
                     AssistantToolKind.Read,
-                    new[] { "devices.view" }));
+                    new[] { "devices.inventory.view" }));
 
         var noPermission =
             new StubTool(
@@ -65,7 +65,7 @@ public sealed class AssistantToolRegistryTests
 
         var withPermission =
             registry.Describe(
-                Principal("devices.view"));
+                Principal("devices.inventory.view"));
 
         Assert.Equal(
             2,
@@ -117,7 +117,7 @@ public sealed class AssistantToolRegistryTests
                     "Listar",
                     "desc",
                     AssistantToolKind.Read,
-                    new[] { "devices.view" }));
+                    new[] { "devices.inventory.view" }));
 
         var registry =
             new AssistantToolRegistry(

@@ -200,18 +200,18 @@ public sealed class HelpdeskCategoriesController
     {
         return HasAnyPermission(
             // Modern RBAC.
-            "helpdesk.portal.access",
-            "helpdesk.request.create",
-            "helpdesk.request.own.view",
-            "helpdesk.agent.access",
-            "helpdesk.ticket.details.view",
-            "helpdesk.admin.access",
+            "helpdesk.portal.view",
+            "helpdesk.requests.edit",
+            "helpdesk.requests.view",
+            "helpdesk.console.view",
+            "helpdesk.tickets.view",
+            "helpdesk.administration.view",
 
             // Compatibility.
-            "tickets.create",
-            "tickets.view",
-            "helpdesk.view",
-            "helpdesk.manage");
+            "helpdesk.requests.edit",
+            "helpdesk.tickets.view",
+            "helpdesk.tickets.view",
+            "helpdesk.administration.edit");
     }
 
     private bool

@@ -14,12 +14,12 @@ public sealed class HelpdeskAudienceFilter(
     private static readonly HashSet<string> StaffPermissions =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            "helpdesk.view",
-            "tickets.comment",
-            "tickets.assign",
-            "tickets.close",
-            "helpdesk.manage",
-            "settings.manage"
+            "helpdesk.tickets.view",
+            "helpdesk.replies.edit",
+            "helpdesk.assignment.edit",
+            "helpdesk.closure.edit",
+            "helpdesk.administration.edit",
+            "settings.general.edit"
         };
 
     public async Task OnAuthorizationAsync(

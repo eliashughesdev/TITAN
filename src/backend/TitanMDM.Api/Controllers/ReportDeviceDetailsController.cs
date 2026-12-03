@@ -10,7 +10,7 @@ namespace TitanMDM.Api.Controllers;
 
 [ApiController]
 [Authorize]
-[ModuleAccess("reports.view", "reports.export")]
+[ModuleAccess("reports.general.view", "reports.export.view")]
 [Route("api/reports/device-detail")]
 public sealed class ReportDeviceDetailsController(
     TitanMdmDbContext db) : ControllerBase
@@ -44,7 +44,7 @@ public sealed class ReportDeviceDetailsController(
             export &&
             !User.Claims.Any(x =>
                 x.Type == "permission" &&
-                x.Value == "reports.export"))
+                x.Value == "reports.export.view"))
         {
             return Forbid();
         }

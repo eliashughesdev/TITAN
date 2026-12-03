@@ -32,7 +32,7 @@ vi.mock('../context/TitanAssistantContext', () => ({
       fullName: 'Cesar Iglesias',
       email: 'cesar@example.com',
       roles: ['Operator'],
-      permissions: ['devices.view'],
+      permissions: ['devices.inventory.view'],
     },
     page: {
       pathname: '/devices',
@@ -80,7 +80,7 @@ const onlineCapabilities: TitanCapabilities = {
       title: 'Listar dispositivos',
       description: 'Inventario de dispositivos',
       kind: 0,
-      requiredPermissions: ['devices.view'],
+      requiredPermissions: ['devices.inventory.view'],
     },
   ],
 }

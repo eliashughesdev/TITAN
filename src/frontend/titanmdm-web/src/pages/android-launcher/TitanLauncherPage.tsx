@@ -124,7 +124,7 @@ function badgeTone(status: string | null | undefined) {
 
 export function TitanLauncherPage() {
   const { hasPermission } = useAuth()
-  const canManage = hasPermission('android.enterprise.manage') && hasPermission('policies.manage')
+  const canManage = hasPermission('android.enterprise.edit') && hasPermission('policies.catalog.edit')
   const [activeTab, setActiveTab] = useState<LauncherTab>('designer')
   const [studioTool, setStudioTool] = useState<StudioTool>('identity')
   const [profiles, setProfiles] = useState<LauncherProfile[]>([])

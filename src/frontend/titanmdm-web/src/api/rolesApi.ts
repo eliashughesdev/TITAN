@@ -8,9 +8,30 @@ export interface PermissionItem {
   description: string | null
 }
 
+export type PermissionAction = 'view' | 'edit' | 'delete'
+
+/* Una acción concreta (Ver / Editar / Borrar) de un recurso. */
+export interface PermissionActionItem {
+  action: PermissionAction
+  id: string
+  code: string
+  description: string
+}
+
+/* Nivel 2: pantalla o funcionalidad de un módulo. */
+export interface PermissionResource {
+  resource: string
+  name: string
+  description: string
+  actions: PermissionActionItem[]
+}
+
+/* Nivel 1: módulo principal. */
 export interface PermissionModule {
   module: string
-  permissions: PermissionItem[]
+  name: string
+  description: string
+  resources: PermissionResource[]
 }
 
 export interface PermissionsResponse {

@@ -7,7 +7,7 @@ const access = (...granted: string[]) => buildInventoryAccess(code => granted.in
 
 describe('inventoryAccess', () => {
   it('sin permisos de inventario no ve ninguna seccion', () => {
-    const result = access('dashboard.view', 'workspace.windows.view')
+    const result = access('dashboard.main.view', 'devices.workspace.view')
 
     expect(result.nav).toHaveLength(0)
     expect(result.canManageAssets).toBe(false)
@@ -23,7 +23,7 @@ describe('inventoryAccess', () => {
   })
 
   it('assets.manage permite gestionar activos pero no sesiones de conteo', () => {
-    const result = access('inventory.assets.manage')
+    const result = access('inventory.assets.edit')
 
     expect(result.canManageAssets).toBe(true)
     expect(result.canManageSessions).toBe(false)
@@ -32,7 +32,7 @@ describe('inventoryAccess', () => {
 
   it('reportes exige reports.view y la exportacion reports.export', () => {
     const reader = access('inventory.reports.view')
-    const exporter = access('inventory.reports.view', 'inventory.reports.export')
+    const exporter = access('inventory.reports.view', 'inventory.export.view')
 
     expect(reader.canSee('reports')).toBe(true)
     expect(reader.canExportReports).toBe(false)
@@ -40,7 +40,7 @@ describe('inventoryAccess', () => {
   })
 
   it('inventory.manage lo ve y gestiona todo', () => {
-    const result = access('inventory.manage')
+    const result = access('inventory.operations.edit')
 
     expect(result.nav.flatMap(group => group.items)).toHaveLength(16)
     expect(result.canManageSessions).toBe(true)
@@ -48,6 +48,6 @@ describe('inventoryAccess', () => {
 
   it('la ruta del modulo solo acepta permisos de inventario', () => {
     expect(INVENTORY_ACCESS_PERMISSIONS.every(code => code.includes('inventory'))).toBe(true)
-    expect(INVENTORY_ACCESS_PERMISSIONS).not.toContain('dashboard.view')
+    expect(INVENTORY_ACCESS_PERMISSIONS).not.toContain('dashboard.main.view')
   })
 })

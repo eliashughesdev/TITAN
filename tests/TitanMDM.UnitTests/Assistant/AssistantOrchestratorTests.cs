@@ -144,7 +144,7 @@ public sealed class AssistantOrchestratorTests
                     "Listar",
                     "desc",
                     AssistantToolKind.Read,
-                    new[] { "devices.view" }));
+                    new[] { "devices.inventory.view" }));
 
         var provider =
             new ScriptedProvider(
@@ -201,7 +201,7 @@ public sealed class AssistantOrchestratorTests
                     "Listar dispositivos",
                     "desc",
                     AssistantToolKind.Read,
-                    new[] { "devices.view" }));
+                    new[] { "devices.inventory.view" }));
 
         var provider =
             new ScriptedProvider(
@@ -236,7 +236,7 @@ public sealed class AssistantOrchestratorTests
         Assert.Contains("Espacio de trabajo: android", prompt);
         Assert.Contains("Pantalla: /devices", prompt);
         Assert.Contains("NO PUEDE USAR", prompt);
-        Assert.Contains("Listar dispositivos (requiere: devices.view)", prompt);
+        Assert.Contains("Listar dispositivos (requiere: devices.inventory.view)", prompt);
 
         // El nombre técnico no se ofrece: el modelo no puede invocarla.
         Assert.DoesNotContain("- devices.list:", prompt);

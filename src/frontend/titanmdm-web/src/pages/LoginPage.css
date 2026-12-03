@@ -1169,3 +1169,14 @@
       scaleX(1);
   }
 }
+/* Acceso a la guía de instalación (certificado + PWA). */
+.login-install-link {
+  display: block;
+  margin-top: 14px;
+  color: var(--titan-primary, #4f6cf7);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

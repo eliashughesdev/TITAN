@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
+using TitanMDM.Application.Security;
 using TitanMDM.Domain.Entities;
 using TitanMDM.Infrastructure.Persistence;
 
@@ -54,7 +55,7 @@ public sealed class RolesController
     {
         if (
             !HasPermission(
-                "roles.view"))
+                "settings.roles.view"))
         {
             return Forbid();
         }
@@ -131,7 +132,14 @@ public sealed class RolesController
                                     .Count(
                                         rolePermission =>
                                             rolePermission.RoleId ==
-                                            role.Id)
+                                            role.Id
+                                            &&
+                                            _dbContext.Permissions.Any(
+                                                permission =>
+                                                    permission.Id ==
+                                                        rolePermission.PermissionId
+                                                    &&
+                                                    permission.IsActive))
                         })
                 .ToListAsync(
                     cancellationToken);
@@ -153,7 +161,7 @@ public sealed class RolesController
     {
         if (
             !HasPermission(
-                "roles.view"))
+                "settings.roles.view"))
         {
             return Forbid();
         }
@@ -197,6 +205,8 @@ public sealed class RolesController
                 where
                     rolePermission.RoleId ==
                     role.Id
+                    &&
+                    permission.IsActive
 
                 orderby
                     permission.Module,
@@ -309,71 +319,105 @@ public sealed class RolesController
     {
         if (
             !HasPermission(
-                "roles.view"))
+                "settings.roles.view"))
         {
             return Forbid();
         }
 
-        var permissions =
+        var stored =
             await _dbContext.Permissions
                 .AsNoTracking()
                 .Where(
                     permission =>
                         permission.IsActive)
-                .OrderBy(
-                    permission =>
-                        permission.Module)
-                .ThenBy(
-                    permission =>
-                        permission.Name)
                 .Select(
                     permission =>
                         new
                         {
-                            id =
-                                permission.Id,
-
-                            code =
-                                permission.Code,
-
-                            name =
-                                permission.Name,
-
-                            module =
-                                permission.Module,
-
-                            description =
-                                permission.Description
+                            permission.Id,
+                            permission.Code
                         })
                 .ToListAsync(
                     cancellationToken);
 
+        var idByCode =
+            stored
+                .GroupBy(
+                    permission => permission.Code,
+                    StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.First().Id,
+                    StringComparer.OrdinalIgnoreCase);
+
         /*
-         * Agrupamos también por módulo para que el frontend pueda
-         * construir una matriz visual de permisos.
+         * El árbol sale del catálogo canónico (orden, nombres y
+         * acciones disponibles); la base de datos solo aporta los
+         * identificadores que el frontend envía al guardar.
          */
         var modules =
-            permissions
-                .GroupBy(
-                    permission =>
-                        permission.module)
+            PermissionCatalog.Modules
                 .Select(
-                    group =>
+                    module =>
                         new
                         {
-                            module =
-                                group.Key,
+                            module = module.Code,
+                            name = module.Name,
+                            description = module.Description,
+                            resources =
+                                module.Resources
+                                    .Select(
+                                        resource =>
+                                            new
+                                            {
+                                                resource = resource.Code,
+                                                name = resource.Name,
+                                                description = resource.Description,
+                                                actions =
+                                                    PermissionCatalog.Actions
+                                                        .Select(
+                                                            action =>
+                                                            {
+                                                                var code =
+                                                                    $"{module.Code}.{resource.Code}.{action}";
 
-                            permissions =
-                                group.ToArray()
+                                                                return resource.ActionDescriptions
+                                                                    .TryGetValue(
+                                                                        action,
+                                                                        out var description)
+                                                                    && idByCode.TryGetValue(
+                                                                        code,
+                                                                        out var id)
+                                                                    ? new
+                                                                    {
+                                                                        action,
+                                                                        id,
+                                                                        code,
+                                                                        description
+                                                                    }
+                                                                    : null;
+                                                            })
+                                                        .Where(
+                                                            action => action is not null)
+                                                        .ToArray()
+                                            })
+                                    .Where(
+                                        resource => resource.actions.Length > 0)
+                                    .ToArray()
                         })
+                .Where(
+                    module => module.resources.Length > 0)
                 .ToArray();
 
         return Ok(
             new
             {
                 total =
-                    permissions.Count,
+                    modules.Sum(
+                        module =>
+                            module.resources.Sum(
+                                resource =>
+                                    resource.actions.Length)),
 
                 modules
             });
@@ -393,7 +437,7 @@ public sealed class RolesController
     {
         if (
             !HasPermission(
-                "roles.manage"))
+                "settings.roles.edit"))
         {
             return Forbid();
         }
@@ -545,7 +589,7 @@ public sealed class RolesController
     {
         if (
             !HasPermission(
-                "roles.manage"))
+                "settings.roles.edit"))
         {
             return Forbid();
         }
@@ -664,7 +708,7 @@ public sealed class RolesController
     {
         if (
             !HasPermission(
-                "roles.manage"))
+                "settings.roles.edit"))
         {
             return Forbid();
         }
@@ -699,12 +743,8 @@ public sealed class RolesController
          * No permitimos degradarlo desde la interfaz.
          */
         if (
-            role.IsSystemRole
-            &&
-            string.Equals(
-                role.Name,
-                "SuperAdmin",
-                StringComparison.OrdinalIgnoreCase))
+            PermissionCatalog.IsSuperAdminRole(
+                role.Name))
         {
             return BadRequest(
                 new
@@ -742,7 +782,7 @@ public sealed class RolesController
     {
         if (
             !HasPermission(
-                "roles.manage"))
+                "settings.roles.edit"))
         {
             return Forbid();
         }
@@ -788,7 +828,7 @@ public sealed class RolesController
     {
         if (
             !HasPermission(
-                "roles.manage"))
+                "settings.roles.edit"))
         {
             return Forbid();
         }
@@ -900,13 +940,48 @@ public sealed class RolesController
                 });
         }
 
+        /*
+         * Dependencia del catálogo: editar o borrar un recurso
+         * implica poder verlo. Se aplica también en el servidor
+         * para que ningún cliente pueda guardar una matriz
+         * inconsistente.
+         */
+        var implied =
+            PermissionCatalog
+                .Normalize(
+                    permissions.Select(
+                        permission =>
+                            permission.Code))
+                .Except(
+                    permissions.Select(
+                        permission =>
+                            permission.Code),
+                    StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+        if (implied.Length > 0)
+        {
+            permissions.AddRange(
+                await _dbContext.Permissions
+                    .Where(
+                        permission =>
+                            implied.Contains(
+                                permission.Code)
+                            &&
+                            permission.IsActive)
+                    .ToListAsync(
+                        cancellationToken));
+        }
+
+        // Solo se reemplazan asignaciones de permisos activos; nada
+        // histórico se elimina al guardar desde la matriz.
         var current =
-            await _dbContext
-                .RolePermissions
-                .Where(
-                    rolePermission =>
-                        rolePermission.RoleId ==
-                        role.Id)
+            await (
+                from rolePermission in _dbContext.RolePermissions
+                join permission in _dbContext.Permissions
+                    on rolePermission.PermissionId equals permission.Id
+                where rolePermission.RoleId == role.Id && permission.IsActive
+                select rolePermission)
                 .ToListAsync(
                     cancellationToken);
 

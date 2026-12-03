@@ -71,7 +71,7 @@ const sections: Section[] = [
   {
     id: 'mirror',
     label: 'Escritura en relojes',
-    permission: 'ponches.collaborators.sync',
+    permission: 'ponches.biometric-sync.edit',
   },
   {
     id: 'dashboard',
@@ -91,7 +91,7 @@ const sections: Section[] = [
   {
     id: 'remote-punch',
     label: 'Ponche remoto',
-    permission: 'ponches.remote.create',
+    permission: 'ponches.remote-punch.edit',
   },
   {
     id: 'devices',
@@ -121,7 +121,7 @@ const sections: Section[] = [
   {
     id: 'bulk',
     label: 'Operaciones masivas',
-    permission: 'ponches.bulk.execute',
+    permission: 'ponches.bulk.edit',
   },
   {
     id: 'reports',
@@ -131,7 +131,7 @@ const sections: Section[] = [
   {
     id: 'export',
     label: 'Exportar datos',
-    permission: 'ponches.export',
+    permission: 'ponches.export.view',
   },
   {
     id: 'sync-history',
@@ -160,14 +160,14 @@ export function PonchesPage() {
   const navigate = useNavigate()
   const { hasPermission } = useAuth()
 
-  const manage = hasPermission('ponches.manage')
+  const manage = hasPermission('ponches.administration.edit')
 
   const allowed = sections.filter(
     (item) =>
       (manage || hasPermission(item.permission)) &&
       (
         item.id !== 'users' ||
-        hasPermission('users.view')
+        hasPermission('settings.users.view')
       ),
   )
 

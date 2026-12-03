@@ -1,152 +1,88 @@
 namespace TitanMDM.Application.Security;
 
+/*
+ * Constantes tipadas de los permisos canónicos más usados.
+ *
+ * Los valores DEBEN existir en PermissionCatalog (lo verifica
+ * PermissionCatalogTests). Convención: {modulo}.{recurso}.{accion}
+ * con accion ∈ { view, edit, delete }.
+ */
 public static class PermissionCodes
 {
-    // ============================================================
-    // DASHBOARD
-    // ============================================================
-
     public static class Dashboard
     {
-        public const string View =
-            "dashboard.view";
+        public const string View = "dashboard.main.view";
 
-        public const string GlobalView =
-            "dashboard.global.view";
+        public const string GlobalView = "dashboard.global.view";
     }
-    // ============================================================
-    // WORKSPACES
-    // ============================================================
 
     public static class Workspaces
     {
-        public const string WindowsView =
-            "workspace.windows.view";
+        public const string WindowsView = "devices.workspace.view";
 
-        public const string AndroidView =
-            "workspace.android.view";
+        public const string AndroidView = "android.workspace.view";
 
-        public const string AdministrationView =
-            "workspace.administration.view";
+        public const string AdministrationView = "settings.workspace.view";
 
-        public const string HelpdeskView =
-            "workspace.helpdesk.view";
+        public const string HelpdeskView = "helpdesk.workspace.view";
 
-        public const string PonchesView =
-            "workspace.ponches.view";
+        public const string PonchesView = "ponches.workspace.view";
     }
-
-    // ============================================================
-    // SITES / MULTI-LOCATION
-    // ============================================================
 
     public static class Sites
     {
-        public const string View =
-            "sites.view";
+        public const string View = "settings.sites.view";
 
-        public const string Manage =
-            "sites.manage";
+        public const string Manage = "settings.sites.edit";
     }
-
-    // ============================================================
-    // DEVICES
-    // ============================================================
 
     public static class Devices
     {
-        public const string View =
-            "devices.view";
+        public const string View = "devices.inventory.view";
 
-        public const string Create =
-            "devices.create";
+        public const string Update = "devices.inventory.edit";
 
-        public const string Update =
-            "devices.update";
+        public const string Delete = "devices.inventory.delete";
 
-        public const string Delete =
-            "devices.delete";
-
-        public const string Commands =
-            "devices.commands";
+        public const string Commands = "devices.commands.edit";
     }
-
-    // ============================================================
-    // ENROLLMENT
-    // ============================================================
 
     public static class Enrollment
     {
-        public const string View =
-            "enrollment.view";
+        public const string View = "devices.enrollment.view";
 
-        public const string Manage =
-            "enrollment.manage";
+        public const string Manage = "devices.enrollment.edit";
     }
-
-    // ============================================================
-    // POLICIES
-    // ============================================================
 
     public static class Policies
     {
-        public const string View =
-            "policies.view";
+        public const string View = "policies.catalog.view";
 
-        public const string Manage =
-            "policies.manage";
+        public const string Manage = "policies.catalog.edit";
     }
-
-    // ============================================================
-    // APPLICATIONS
-    // ============================================================
 
     public static class Applications
     {
-        public const string View =
-            "apps.view";
+        public const string View = "policies.apps.view";
 
-        public const string Manage =
-            "apps.manage";
+        public const string Manage = "policies.apps.edit";
     }
-
-    // ============================================================
-    // COMPLIANCE
-    // ============================================================
 
     public static class Compliance
     {
-        public const string View =
-            "compliance.view";
-
-        public const string Manage =
-            "compliance.manage";
+        public const string View = "policies.compliance.view";
     }
-
-    // ============================================================
-    // SECURITY
-    // ============================================================
 
     public static class Security
     {
-        public const string View =
-            "security.view";
-
-        public const string Manage =
-            "security.manage";
+        public const string View = "policies.security.view";
     }
-
-    // ============================================================
-    // REMOTE SUPPORT
-    // ============================================================
 
     public static class Remote
     {
-        public const string View =
-            "remote.view";
+        public const string View = "remote.sessions.view";
 
-        public const string Manage =
-            "remote.manage";
+        public const string Manage = "remote.sessions.edit";
 
         /// <summary>
         /// Autoriza solicitar operaciones administrativas
@@ -155,280 +91,179 @@ public static class PermissionCodes
         ///
         /// No equivale a un token de administrador Windows.
         /// </summary>
-        public const string Elevate =
-            "remote.elevate";
+        public const string Elevate = "remote.elevation.edit";
     }
-
-
-    // ============================================================
-    // REPORTS
-    // ============================================================
 
     public static class Reports
     {
-        public const string View =
-            "reports.view";
+        public const string View = "reports.general.view";
 
-        public const string Export =
-            "reports.export";
+        public const string Export = "reports.export.view";
     }
-
-    // ============================================================
-    // USERS
-    // ============================================================
 
     public static class Users
     {
-        public const string View =
-            "users.view";
+        public const string View = "settings.users.view";
 
-        public const string Manage =
-            "users.manage";
+        public const string Manage = "settings.users.edit";
     }
-
-    // ============================================================
-    // ROLES
-    // ============================================================
 
     public static class Roles
     {
-        public const string View =
-            "roles.view";
+        public const string View = "settings.roles.view";
 
-        public const string Manage =
-            "roles.manage";
+        public const string Manage = "settings.roles.edit";
     }
-
-    // ============================================================
-    // AUDIT
-    // ============================================================
 
     public static class Audit
     {
-        public const string View =
-            "audit.view";
+        public const string View = "settings.audit.view";
     }
-
-    // ============================================================
-    // SETTINGS
-    // ============================================================
 
     public static class Settings
     {
-        public const string View =
-            "settings.view";
+        public const string View = "settings.general.view";
 
-        public const string Manage =
-            "settings.manage";
+        public const string Manage = "settings.general.edit";
     }
-
-    // ============================================================
-    // HELPDESK
-    // ============================================================
 
     public static class Helpdesk
     {
-        public const string View =
-            "helpdesk.view";
+        public const string View = "helpdesk.tickets.view";
 
-        public const string Manage =
-            "helpdesk.manage";
+        public const string Manage = "helpdesk.administration.edit";
 
-        public const string TicketsView =
-            "tickets.view";
+        public const string TicketsView = "helpdesk.tickets.view";
 
-        public const string TicketsCreate =
-            "tickets.create";
+        public const string TicketsCreate = "helpdesk.requests.edit";
 
-        public const string TicketsAssign =
-            "tickets.assign";
+        public const string TicketsAssign = "helpdesk.assignment.edit";
 
-        public const string TicketsComment =
-            "tickets.comment";
+        public const string TicketsComment = "helpdesk.replies.edit";
 
-        public const string TicketsClose =
-            "tickets.close";
+        public const string TicketsClose = "helpdesk.closure.edit";
     }
-
-    // ============================================================
-    // KIOSK
-    // ============================================================
 
     public static class Kiosk
     {
-        public const string View =
-            "kiosk.view";
+        public const string View = "android.kiosk.view";
 
-        public const string Manage =
-            "kiosk.manage";
+        public const string Manage = "android.kiosk.edit";
     }
-
-    // ============================================================
-    // GEOFENCING
-    // ============================================================
 
     public static class Geofencing
     {
-        public const string View =
-            "geofencing.view";
+        public const string View = "android.geofencing.view";
 
-        public const string Manage =
-            "geofencing.manage";
+        public const string Manage = "android.geofencing.edit";
+
+        public const string Delete = "android.geofencing.delete";
     }
-
-    // ============================================================
-    // PONCHES
-    // ============================================================
 
     public static class Ponches
     {
-        public const string Manage =
-            "ponches.manage";
+        public const string Manage = "ponches.administration.edit";
 
-        public const string DashboardView =
-            "ponches.dashboard.view";
+        public const string DashboardView = "ponches.dashboard.view";
 
-        public const string RecordsView =
-            "ponches.records.view";
+        public const string RecordsView = "ponches.records.view";
 
-        public const string HistoryView =
-            "ponches.history.view";
+        public const string HistoryView = "ponches.history.view";
 
-        public const string RemoteCreate =
-            "ponches.remote.create";
+        public const string RemoteCreate = "ponches.remote-punch.edit";
 
-        public const string DevicesView =
-            "ponches.devices.view";
+        public const string DevicesView = "ponches.devices.view";
 
-        public const string DevicesManage =
-            "ponches.devices.manage";
+        public const string DevicesManage = "ponches.devices.edit";
 
-        public const string EmployeesView =
-            "ponches.employees.view";
+        public const string EmployeesView = "ponches.employees.view";
 
-        public const string CollaboratorsView =
-            "ponches.collaborators.view";
+        public const string CollaboratorsView = "ponches.collaborators.view";
 
-        public const string CollaboratorsManage =
-            "ponches.collaborators.manage";
+        public const string CollaboratorsManage = "ponches.collaborators.edit";
 
-        public const string CollaboratorsSync =
-            "ponches.collaborators.sync";
+        public const string CollaboratorsSync = "ponches.biometric-sync.edit";
 
-        public const string SchedulesView =
-            "ponches.schedules.view";
+        public const string SchedulesView = "ponches.schedules.view";
 
-        public const string SchedulesManage =
-            "ponches.schedules.manage";
+        public const string SchedulesManage = "ponches.schedules.edit";
 
-        public const string InventoryView =
-            "ponches.inventory.view";
+        public const string InventoryView = "ponches.inventory.view";
 
-        public const string InventoryManage =
-            "ponches.inventory.manage";
+        public const string InventoryManage = "ponches.inventory.edit";
 
-        public const string BulkExecute =
-            "ponches.bulk.execute";
+        public const string BulkExecute = "ponches.bulk.edit";
 
-        public const string ReportsView =
-            "ponches.reports.view";
+        public const string ReportsView = "ponches.reports.view";
 
-        public const string Export =
-            "ponches.export";
+        public const string Export = "ponches.export.view";
 
-        public const string SyncView =
-            "ponches.sync.view";
+        public const string SyncView = "ponches.sync.view";
 
-        public const string SyncRun =
-            "ponches.sync.run";
+        public const string SyncRun = "ponches.sync.edit";
 
-        public const string SettingsView =
-            "ponches.settings.view";
+        public const string SettingsView = "ponches.settings.view";
 
-        public const string SettingsManage =
-            "ponches.settings.manage";
+        public const string SettingsManage = "ponches.settings.edit";
 
-        public const string UsersView =
-            "ponches.users.view";
+        public const string UsersView = "ponches.users.view";
 
-        public const string AdvancedReportsView =
-            "ponches.advanced-reports.view";
+        public const string AdvancedReportsView = "ponches.advanced-reports.view";
 
-        public const string FiorellaUse =
-            "ponches.fiorella.use";
+        public const string FiorellaUse = "ai.fiorella.view";
     }
-
-    // ============================================================
-    // ANDROID ENTERPRISE
-    // ============================================================
 
     public static class AndroidEnterprise
     {
-        public const string View =
-            "android.enterprise.view";
+        public const string View = "android.enterprise.view";
 
-        public const string Manage =
-            "android.enterprise.manage";
+        public const string Manage = "android.enterprise.edit";
 
-        public const string Actions =
-            "android.enterprise.actions";
+        public const string Delete = "android.enterprise.delete";
+
+        public const string Actions = "android.actions.edit";
     }
-
-    // ============================================================
-    // INVENTORY
-    // ============================================================
 
     public static class Inventory
     {
-        public const string WorkspaceView =
-            "workspace.inventory.view";
+        public const string WorkspaceView = "inventory.workspace.view";
 
-        public const string View =
-            "inventory.view";
+        public const string View = "inventory.operations.view";
 
-        public const string Manage =
-            "inventory.manage";
+        public const string Manage = "inventory.operations.edit";
 
-        public const string DashboardView =
-            "inventory.dashboard.view";
+        public const string DashboardView = "inventory.dashboard.view";
 
-        public const string ReportsView =
-            "inventory.reports.view";
+        public const string ReportsView = "inventory.reports.view";
 
-        public const string ReportsExport =
-            "inventory.reports.export";
+        public const string ReportsExport = "inventory.export.view";
 
-        public const string AssetsView =
-            "inventory.assets.view";
+        public const string AssetsView = "inventory.assets.view";
 
-        public const string AssetsManage =
-            "inventory.assets.manage";
+        public const string AssetsManage = "inventory.assets.edit";
 
-        public const string DeliveriesView =
-            "inventory.deliveries.view";
+        public const string AssetsDelete = "inventory.assets.delete";
 
-        public const string ReturnsView =
-            "inventory.returns.view";
+        public const string DeliveriesView = "inventory.deliveries.view";
 
-        public const string ReceptionsView =
-            "inventory.receptions.view";
+        public const string ReturnsView = "inventory.returns.view";
 
-        public const string EmployeesView =
-            "inventory.employees.view";
+        public const string ReceptionsView = "inventory.receptions.view";
 
-        public const string SessionsView =
-            "inventory.sessions.view";
+        public const string EmployeesView = "inventory.employees.view";
 
-        public const string CountsView =
-            "inventory.counts.view";
+        public const string EmployeesDelete = "inventory.employees.delete";
 
-        public const string HistoryView =
-            "inventory.history.view";
+        public const string SessionsView = "inventory.sessions.view";
 
-        public const string CatalogsView =
-            "inventory.catalogs.view";
+        public const string CountsView = "inventory.counts.view";
 
-        public const string CatalogsManage =
-            "inventory.catalogs.manage";
+        public const string HistoryView = "inventory.history.view";
+
+        public const string CatalogsView = "inventory.catalogs.view";
+
+        public const string CatalogsManage = "inventory.catalogs.edit";
+
+        public const string CatalogsDelete = "inventory.catalogs.delete";
     }
 }

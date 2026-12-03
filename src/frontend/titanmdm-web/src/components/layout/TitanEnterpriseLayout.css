@@ -178,6 +178,40 @@
     flex-basis: auto;
   }
 
+  /*
+   * titan-shell.css compacta la barra lateral fija en pantallas
+   * pequeñas (solo íconos a <=850 px y display:none a <=680 px). Dentro
+   * del cajón móvil la navegación debe verse completa: sin esto el menú
+   * se abría vacío en teléfonos y solo con íconos en tablets.
+   */
+  .titan-sidebar-container .sidebar {
+    display: flex;
+  }
+
+  .titan-sidebar-container .sidebar__brand-text,
+  .titan-sidebar-container .sidebar__section-title,
+  .titan-sidebar-container .sidebar__security div {
+    display: block;
+  }
+
+  .titan-sidebar-container .sidebar__link span {
+    display: inline;
+  }
+
+  .titan-sidebar-container .sidebar__brand,
+  .titan-sidebar-container .sidebar__security {
+    justify-content: flex-start;
+  }
+
+  .titan-sidebar-container .sidebar__link {
+    justify-content: flex-start;
+    padding: 0 13px;
+  }
+
+  .titan-sidebar-container .sidebar__collapse {
+    display: none;
+  }
+
   .titan-mobile-sidebar-header {
     display: flex;
     min-height: 55px;
@@ -255,6 +289,21 @@
 
   .titan-enterprise-page {
     width: 100%;
+  }
+}
+
+/*
+ * PWA instalada (iOS usa status-bar "black-translucent"): el contenido
+ * empieza bajo la barra de estado, así que se respeta el área segura.
+ */
+@media (display-mode: standalone) {
+  .titan-enterprise-topbar {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .titan-sidebar-container,
+  .titan-enterprise-layout .sidebar {
+    padding-top: env(safe-area-inset-top);
   }
 }
 

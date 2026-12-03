@@ -85,8 +85,8 @@ export function HelpdeskFollowupPage() {
   const { hasPermission } = useAuth()
 
   const manager =
-    hasPermission('helpdesk.manage') ||
-    hasPermission('settings.manage')
+    hasPermission('helpdesk.administration.edit') ||
+    hasPermission('settings.general.edit')
 
   const [all, setAll] = useState(false)
   const [data, setData] = useState<Followup | null>(null)

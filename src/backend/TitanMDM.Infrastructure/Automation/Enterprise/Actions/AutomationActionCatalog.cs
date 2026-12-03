@@ -439,9 +439,9 @@ internal static class AutomationActionCatalog
      * AUT-1.8 — Permiso específico por acción.
      *
      * null => sólo se exige el permiso global
-     * "automation.execute". Los comandos de dispositivo exigen
-     * además "devices.commands" y la escalada de tickets exige
-     * "tickets.assign". Esto evita que un usuario obtenga
+     * "automation.execution.edit". Los comandos de dispositivo exigen
+     * además "devices.commands.edit" y la escalada de tickets exige
+     * "helpdesk.assignment.edit". Esto evita que un usuario obtenga
      * capacidades superiores mediante reglas programadas.
      */
     private static readonly IReadOnlyDictionary<

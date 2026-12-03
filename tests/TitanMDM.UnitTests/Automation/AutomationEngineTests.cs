@@ -436,21 +436,17 @@ public sealed class AutomationEngineTests
     [Fact]
     public void AutomationPermissionsExposeGranularCodes()
     {
-        var codes = AutomationPermissions.All
-            .Select(x => x.Code)
-            .ToArray();
+        Assert.True(
+            PermissionCatalog.IsDefined(
+                AutomationPermissions.Create));
 
-        Assert.Contains(
-            AutomationPermissions.Create,
-            codes);
+        Assert.True(
+            PermissionCatalog.IsDefined(
+                AutomationPermissions.RulesDelete));
 
-        Assert.Contains(
-            AutomationPermissions.Edit,
-            codes);
-
-        Assert.Contains(
-            AutomationPermissions.Admin,
-            codes);
+        Assert.True(
+            PermissionCatalog.IsDefined(
+                AutomationPermissions.Admin));
 
         Assert.Contains(
             AutomationPermissions.Manage,

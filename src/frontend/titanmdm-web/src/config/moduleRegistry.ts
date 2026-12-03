@@ -66,7 +66,7 @@ const windowsModule:
       MonitorCog,
 
     permissions: [
-      'workspace.windows.view',
+      'devices.workspace.view',
     ],
 
     enabled:
@@ -120,7 +120,7 @@ const androidModule:
       Smartphone,
 
     permissions: [
-      'workspace.android.view',
+      'android.workspace.view',
     ],
 
     enabled:
@@ -182,16 +182,16 @@ const helpDeskModule:
      */
 
     permissions: [
-      'workspace.helpdesk.view',
+      'helpdesk.workspace.view',
 
-      'helpdesk.portal.access',
-      'helpdesk.agent.access',
-      'helpdesk.admin.access',
+      'helpdesk.portal.view',
+      'helpdesk.console.view',
+      'helpdesk.administration.view',
 
-      'helpdesk.view',
+      'helpdesk.tickets.view',
 
-      'tickets.view',
-      'tickets.create',
+      'helpdesk.tickets.view',
+      'helpdesk.requests.edit',
     ],
 
     enabled:
@@ -245,8 +245,8 @@ const ponchesModule:
       Clock3,
 
     permissions: [
-      'workspace.ponches.view',
-      'ponches.manage',
+      'ponches.workspace.view',
+      'ponches.administration.edit',
     ],
 
     enabled:
@@ -300,7 +300,7 @@ const administrationModule:
       Settings,
 
     permissions: [
-      'workspace.administration.view',
+      'settings.workspace.view',
     ],
 
     enabled:

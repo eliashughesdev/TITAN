@@ -66,7 +66,7 @@ public sealed class RemoteSessionsController
             CancellationToken cancellationToken = default)
     {
         if (!HasPermission(
-                "remote.view"))
+                "remote.sessions.view"))
         {
             return Forbid();
         }
@@ -234,7 +234,7 @@ public sealed class RemoteSessionsController
             CancellationToken cancellationToken = default)
     {
         if (!HasPermission(
-                "remote.view"))
+                "remote.sessions.view"))
         {
             return Forbid();
         }
@@ -404,7 +404,7 @@ public sealed class RemoteSessionsController
             CancellationToken cancellationToken = default)
     {
         if (!HasPermission(
-                "remote.manage"))
+                "remote.sessions.edit"))
         {
             return Forbid();
         }
@@ -650,7 +650,7 @@ public sealed class RemoteSessionsController
             CancellationToken cancellationToken = default)
     {
         if (!HasPermission(
-                "remote.view"))
+                "remote.sessions.view"))
         {
             return Forbid();
         }
@@ -731,7 +731,7 @@ public sealed class RemoteSessionsController
             CancellationToken cancellationToken = default)
     {
         if (!HasPermission(
-                "remote.view"))
+                "remote.sessions.view"))
         {
             return Forbid();
         }
@@ -789,7 +789,7 @@ public sealed class RemoteSessionsController
             CancellationToken cancellationToken = default)
     {
         if (!HasPermission(
-                "remote.manage"))
+                "remote.sessions.edit"))
         {
             return Forbid();
         }
@@ -873,7 +873,7 @@ public sealed class RemoteSessionsController
             CancellationToken cancellationToken = default)
     {
         if (!HasPermission(
-                "remote.manage"))
+                "remote.sessions.edit"))
         {
             return Forbid();
         }
@@ -944,7 +944,7 @@ public sealed class RemoteSessionsController
             CancellationToken cancellationToken = default)
     {
         if (!HasPermission(
-                "remote.manage"))
+                "remote.sessions.edit"))
         {
             return Forbid();
         }
@@ -1005,7 +1005,7 @@ public async Task<ActionResult> TerminateSession(
     [FromBody] TerminateRemoteSessionRequest? request,
     CancellationToken cancellationToken = default)
 {
-    if (!HasPermission("remote.manage"))
+    if (!HasPermission("remote.sessions.edit"))
     {
         return Forbid();
     }

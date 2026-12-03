@@ -10,16 +10,17 @@ namespace TitanMDM.Api.Ponches;
 /// <summary>
 /// Ciclo de vida del servicio Python (Ponches / Fiorella) desde el API.
 ///
-/// - Al arrancar: si ya hay algo escuchando en el puerto de
+/// - Al arrancar: si ya hay un Python sano escuchando en el puerto de
 ///   <c>Ponches:BaseUrl</c> (p. ej. el stack de desarrollo), no lanza nada.
-///   Si no, ejecuta <c>python -m uvicorn</c> con las variables que necesita
-///   (clave de integración, clave OpenRouter de Fiorella).
-/// - Si Python termina inesperadamente, lo registra y lo reinicia tras unos
-///   segundos, con espera creciente si cae nada más arrancar.
+///   Si el puerto esta ocupado pero no responde a <c>/api/health</c>, intenta
+///   limpiar el proceso huerfano y relanza.
+/// - En ejecucion: watchdog activo. Vigila <see cref="Process.HasExited"/> y
+///   la salud HTTP; si Python muere o se congela, lo termina y lo relanza
+///   con backoff exponencial.
 /// - Al detener el API (servicio de Windows, consola o reciclado de IIS),
-///   termina el árbol de procesos de Python. Además, el proceso hijo se
+///   termina el arbol de procesos de Python. Ademas, el proceso hijo se
 ///   asocia a un Job Object de Windows con KILL_ON_JOB_CLOSE: si el API
-///   muere de golpe, Windows termina Python y no quedan huérfanos.
+///   muere de golpe, Windows termina Python y no quedan huerfanos.
 /// </summary>
 public sealed class PythonServiceSupervisor : BackgroundService
 {
@@ -45,6 +46,8 @@ public sealed class PythonServiceSupervisor : BackgroundService
     private readonly IConfiguration _configuration;
     private readonly IHostEnvironment _environment;
     private readonly ILogger<PythonServiceSupervisor> _logger;
+    private readonly HttpClient _httpClient =
+        new() { Timeout = Timeout.InfiniteTimeSpan };
 
     private readonly object _sync = new();
     private Process? _process;
@@ -89,6 +92,8 @@ public sealed class PythonServiceSupervisor : BackgroundService
             return;
         }
 
+        var healthPath = NormalizeHealthPath(_options.HealthPath);
+        var unhealthyThreshold = Math.Max(1, _options.UnhealthyThreshold);
         var restartDelay = TimeSpan.FromSeconds(Math.Max(1, _options.RestartDelaySeconds));
         var maxDelay = TimeSpan.FromSeconds(Math.Max(_options.RestartDelaySeconds, _options.MaxRestartDelaySeconds));
         var delay = restartDelay;
@@ -97,21 +102,55 @@ public sealed class PythonServiceSupervisor : BackgroundService
         {
             if (await IsListeningAsync(host, port, stoppingToken))
             {
-                // Otro proceso (stack de desarrollo, servicio NSSM) ya lo atiende.
-                _logger.LogInformation(
-                    "Python ya escucha en {Host}:{Port}; no se lanza otra instancia.",
-                    host,
-                    port);
-                await WaitWhileListeningAsync(host, port, stoppingToken);
+                if (await IsHealthyAsync(host, port, healthPath, stoppingToken))
+                {
+                    // Otro proceso (stack de desarrollo, servicio NSSM) ya lo atiende.
+                    _logger.LogInformation(
+                        "Python ya responde en {Host}:{Port}{Path}; no se lanza otra instancia.",
+                        host,
+                        port,
+                        healthPath);
+
+                    await MonitorExternalAsync(host, port, healthPath, unhealthyThreshold, stoppingToken);
+
+                    delay = restartDelay;
+                    continue;
+                }
+
+                // El puerto esta ocupado pero el proceso no responde: probable
+                // huerfano de una ejecucion anterior o Python congelado.
+                _logger.LogWarning(
+                    "El puerto {Port} esta ocupado pero Python no responde a {Path}. Se intenta limpiar el proceso huerfano.",
+                    port,
+                    healthPath);
+
+                TryKillPortOwner(port, pythonExe);
+
+                try
+                {
+                    await Task.Delay(restartDelay, stoppingToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+
                 continue;
             }
 
             var startedAt = DateTime.UtcNow;
-            int? exitCode;
+            RunResult result;
 
             try
             {
-                exitCode = await RunOnceAsync(pythonExe, workingDirectory, host, port, stoppingToken);
+                result = await RunOnceAsync(
+                    pythonExe,
+                    workingDirectory,
+                    host,
+                    port,
+                    healthPath,
+                    unhealthyThreshold,
+                    stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -120,22 +159,25 @@ public sealed class PythonServiceSupervisor : BackgroundService
             catch (Exception exception)
             {
                 _logger.LogError(exception, "No fue posible iniciar Python ({PythonExe}).", pythonExe);
-                exitCode = null;
+                result = new RunResult(RunOutcome.FailedToStart, null);
             }
 
-            if (stoppingToken.IsCancellationRequested)
+            if (stoppingToken.IsCancellationRequested || result.Outcome == RunOutcome.Stopped)
             {
                 break;
             }
 
             // Caída tras un rato estable: espera corta. Caída al arrancar: creciente.
-            delay = DateTime.UtcNow - startedAt >= StableUptime
+            var stable = DateTime.UtcNow - startedAt >= StableUptime;
+
+            delay = stable
                 ? restartDelay
                 : TimeSpan.FromTicks(Math.Min(maxDelay.Ticks, delay.Ticks * 2));
 
             _logger.LogWarning(
-                "Python terminó inesperadamente (código {ExitCode}). Se reinicia en {Delay} s.",
-                exitCode?.ToString() ?? "n/d",
+                "Python terminó inesperadamente ({Reason}; código {ExitCode}). Se reinicia en {Delay} s.",
+                Describe(result.Outcome),
+                result.ExitCode?.ToString() ?? "n/d",
                 (int)delay.TotalSeconds);
 
             try
@@ -158,14 +200,17 @@ public sealed class PythonServiceSupervisor : BackgroundService
     public override void Dispose()
     {
         StopChild("liberación del supervisor");
+        _httpClient.Dispose();
         base.Dispose();
     }
 
-    private async Task<int?> RunOnceAsync(
+    private async Task<RunResult> RunOnceAsync(
         string pythonExe,
         string workingDirectory,
         string host,
         int port,
+        string healthPath,
+        int unhealthyThreshold,
         CancellationToken stoppingToken)
     {
         var startInfo = new ProcessStartInfo
@@ -194,31 +239,62 @@ public sealed class PythonServiceSupervisor : BackgroundService
         process.OutputDataReceived += (_, e) => LogChildLine(e.Data);
         process.ErrorDataReceived += (_, e) => LogChildLine(e.Data);
 
-        if (!process.Start())
-        {
-            throw new InvalidOperationException("Process.Start devolvió false.");
-        }
-
-        lock (_sync)
-        {
-            _process = process;
-            AttachToJob(process);
-        }
-
-        process.BeginOutputReadLine();
-        process.BeginErrorReadLine();
-
-        _logger.LogInformation(
-            "Python iniciado (PID {Pid}) en {Host}:{Port} desde {WorkingDirectory}.",
-            process.Id,
-            host,
-            port,
-            workingDirectory);
-
         try
         {
-            await process.WaitForExitAsync(stoppingToken);
-            return process.ExitCode;
+            if (!process.Start())
+            {
+                throw new InvalidOperationException("Process.Start devolvió false.");
+            }
+
+            lock (_sync)
+            {
+                _process = process;
+                AttachToJob(process);
+            }
+
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+
+            _logger.LogInformation(
+                "Python iniciado (PID {Pid}) en {Host}:{Port} desde {WorkingDirectory}.",
+                process.Id,
+                host,
+                port,
+                workingDirectory);
+
+            var outcome = await WaitUntilReadyAsync(
+                process,
+                host,
+                port,
+                healthPath,
+                stoppingToken);
+
+            if (outcome == RunOutcome.Ready)
+            {
+                outcome = await MonitorProcessAsync(
+                    process,
+                    host,
+                    port,
+                    healthPath,
+                    unhealthyThreshold,
+                    stoppingToken);
+            }
+
+            int? exitCode = null;
+
+            try
+            {
+                if (process.HasExited)
+                {
+                    exitCode = process.ExitCode;
+                }
+            }
+            catch (InvalidOperationException)
+            {
+                // El proceso nunca llego a iniciar o ya fue liberado.
+            }
+
+            return new RunResult(outcome, exitCode);
         }
         finally
         {
@@ -230,12 +306,196 @@ public sealed class PythonServiceSupervisor : BackgroundService
                 }
             }
 
-            if (stoppingToken.IsCancellationRequested)
+            if (!HasExited(process))
             {
-                Kill(process, "detención del API");
+                Kill(process, "reinicio del supervisor");
             }
 
             process.Dispose();
+        }
+    }
+
+    private async Task<RunOutcome> WaitUntilReadyAsync(
+        Process process,
+        string host,
+        int port,
+        string healthPath,
+        CancellationToken stoppingToken)
+    {
+        var startupSeconds = Math.Max(5, _options.StartupTimeoutSeconds);
+        var deadline = DateTime.UtcNow.AddSeconds(startupSeconds);
+
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            if (HasExited(process))
+            {
+                return RunOutcome.Exited;
+            }
+
+            if (DateTime.UtcNow >= deadline)
+            {
+                _logger.LogError(
+                    "Python no respondió a {Path} en {Seconds} s al arrancar; se considera congelado.",
+                    healthPath,
+                    startupSeconds);
+
+                return RunOutcome.StartupTimeout;
+            }
+
+            if (await IsHealthyAsync(host, port, healthPath, stoppingToken))
+            {
+                _logger.LogInformation("Python respondió a {Path}; watchdog activo.", healthPath);
+                return RunOutcome.Ready;
+            }
+
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return RunOutcome.Stopped;
+            }
+        }
+
+        return RunOutcome.Stopped;
+    }
+
+    private async Task<RunOutcome> MonitorProcessAsync(
+        Process process,
+        string host,
+        int port,
+        string healthPath,
+        int unhealthyThreshold,
+        CancellationToken stoppingToken)
+    {
+        var failures = 0;
+        var interval = TimeSpan.FromSeconds(Math.Max(2, _options.HealthCheckIntervalSeconds));
+
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                await Task.Delay(interval, stoppingToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return RunOutcome.Stopped;
+            }
+
+            if (HasExited(process))
+            {
+                _logger.LogWarning("Python (PID {Pid}) terminó.", process.Id);
+                return RunOutcome.Exited;
+            }
+
+            if (await IsHealthyAsync(host, port, healthPath, stoppingToken))
+            {
+                if (failures > 0)
+                {
+                    _logger.LogInformation("Python volvió a responder a {Path}.", healthPath);
+                    failures = 0;
+                }
+
+                continue;
+            }
+
+            failures++;
+
+            _logger.LogWarning(
+                "Python no responde a {Path} ({Failures}/{Threshold}).",
+                healthPath,
+                failures,
+                unhealthyThreshold);
+
+            if (failures >= unhealthyThreshold)
+            {
+                _logger.LogError("Python parece congelado o no saludable; se reinicia.");
+                return RunOutcome.Unhealthy;
+            }
+        }
+
+        return RunOutcome.Stopped;
+    }
+
+    private async Task MonitorExternalAsync(
+        string host,
+        int port,
+        string healthPath,
+        int unhealthyThreshold,
+        CancellationToken stoppingToken)
+    {
+        var failures = 0;
+        var interval = TimeSpan.FromSeconds(Math.Max(2, _options.HealthCheckIntervalSeconds));
+
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                await Task.Delay(interval, stoppingToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            if (!await IsListeningAsync(host, port, stoppingToken))
+            {
+                _logger.LogWarning(
+                    "El proceso externo de Python dejó de escuchar en {Host}:{Port}; se reanuda la supervisión activa.",
+                    host,
+                    port);
+
+                return;
+            }
+
+            if (await IsHealthyAsync(host, port, healthPath, stoppingToken))
+            {
+                failures = 0;
+                continue;
+            }
+
+            failures++;
+
+            if (failures >= unhealthyThreshold)
+            {
+                _logger.LogWarning(
+                    "El proceso externo de Python no responde a {Path}; se reanuda la supervisión activa.",
+                    healthPath);
+
+                return;
+            }
+        }
+    }
+
+    private async Task<bool> IsHealthyAsync(
+        string host,
+        int port,
+        string healthPath,
+        CancellationToken stoppingToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(Math.Max(1, _options.HealthCheckTimeoutSeconds)));
+
+        try
+        {
+            using var request = new HttpRequestMessage(
+                HttpMethod.Get,
+                new Uri($"http://{host}:{port}{healthPath}"));
+
+            using var response = await _httpClient.SendAsync(
+                request,
+                HttpCompletionOption.ResponseHeadersRead,
+                timeout.Token);
+
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception exception) when (exception is HttpRequestException
+                                              or TaskCanceledException
+                                              or OperationCanceledException
+                                              or SocketException)
+        {
+            return false;
         }
     }
 
@@ -323,6 +583,20 @@ public sealed class PythonServiceSupervisor : BackgroundService
         return true;
     }
 
+    private static string NormalizeHealthPath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return "/api/health";
+        }
+
+        var trimmed = path.Trim();
+
+        return trimmed.StartsWith('/')
+            ? trimmed
+            : "/" + trimmed;
+    }
+
     private static async Task<bool> IsListeningAsync(string host, int port, CancellationToken cancellationToken)
     {
         try
@@ -339,15 +613,15 @@ public sealed class PythonServiceSupervisor : BackgroundService
         }
     }
 
-    private static async Task WaitWhileListeningAsync(string host, int port, CancellationToken cancellationToken)
+    private static bool HasExited(Process process)
     {
-        while (!cancellationToken.IsCancellationRequested)
+        try
         {
-            await Task.Delay(TimeSpan.FromSeconds(15), cancellationToken);
-            if (!await IsListeningAsync(host, port, cancellationToken))
-            {
-                return;
-            }
+            return process.HasExited;
+        }
+        catch (InvalidOperationException)
+        {
+            return true;
         }
     }
 
@@ -389,6 +663,64 @@ public sealed class PythonServiceSupervisor : BackgroundService
         }
     }
 
+    private bool TryKillPortOwner(int port, string pythonExe)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return false;
+        }
+
+        try
+        {
+            var processId = WindowsPortInspector.GetListeningProcessId(port);
+
+            if (processId <= 0)
+            {
+                _logger.LogWarning(
+                    "No se pudo identificar el proceso que ocupa el puerto {Port}; se reintentará.",
+                    port);
+
+                return false;
+            }
+
+            using var owner = Process.GetProcessById(processId);
+            var expectedName = Path.GetFileNameWithoutExtension(pythonExe);
+
+            if (!string.Equals(owner.ProcessName, expectedName, StringComparison.OrdinalIgnoreCase))
+            {
+                _logger.LogWarning(
+                    "El puerto {Port} lo ocupa {ProcessName} (PID {Pid}), no el Python configurado; no se termina.",
+                    port,
+                    owner.ProcessName,
+                    processId);
+
+                return false;
+            }
+
+            owner.Kill(entireProcessTree: true);
+            owner.WaitForExit(5_000);
+
+            _logger.LogWarning(
+                "Python huérfano (PID {Pid}) terminado; puerto {Port} liberado.",
+                processId,
+                port);
+
+            return true;
+        }
+        catch (Exception exception) when (exception is ArgumentException
+                                              or InvalidOperationException
+                                              or Win32Exception
+                                              or NotSupportedException)
+        {
+            _logger.LogWarning(
+                exception,
+                "No se pudo terminar el proceso huérfano del puerto {Port}.",
+                port);
+
+            return false;
+        }
+    }
+
     private void AttachToJob(Process process)
     {
         if (!OperatingSystem.IsWindows())
@@ -415,6 +747,28 @@ public sealed class PythonServiceSupervisor : BackgroundService
         var expanded = Environment.ExpandEnvironmentVariables(path);
         return Path.GetFullPath(Path.IsPathRooted(expanded) ? expanded : Path.Combine(basePath, expanded));
     }
+
+    private static string Describe(RunOutcome outcome) => outcome switch
+    {
+        RunOutcome.Exited => "proceso terminado",
+        RunOutcome.StartupTimeout => "sin respuesta al arrancar",
+        RunOutcome.Unhealthy => "sin respuesta de salud",
+        RunOutcome.FailedToStart => "no se pudo iniciar",
+        RunOutcome.Stopped => "detenido",
+        _ => "listo",
+    };
+
+    private enum RunOutcome
+    {
+        Ready,
+        Exited,
+        StartupTimeout,
+        Unhealthy,
+        FailedToStart,
+        Stopped,
+    }
+
+    private readonly record struct RunResult(RunOutcome Outcome, int? ExitCode);
 
     /// <summary>Job Object con KILL_ON_JOB_CLOSE: los hijos mueren con el API.</summary>
     private sealed class WindowsJob : IDisposable
@@ -511,5 +865,109 @@ public sealed class PythonServiceSupervisor : BackgroundService
 
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool CloseHandle(IntPtr handle);
+    }
+
+    /// <summary>
+    /// Identifica el PID que escucha en un puerto TCP (IPv4) sin depender de
+    /// netstat ni de WMI. Solo se usa para limpiar un Python huerfano; el
+    /// llamador verifica que el nombre del proceso coincida con el configurado.
+    /// </summary>
+    private static class WindowsPortInspector
+    {
+        private const int AddressFamilyInterNetwork = 2;
+        private const int TcpTableOwnerPidAll = 5;
+        private const uint TcpStateListen = 2;
+        private const uint ErrorInsufficientBuffer = 122;
+
+        public static int GetListeningProcessId(int port)
+        {
+            if (!OperatingSystem.IsWindows())
+            {
+                return 0;
+            }
+
+            var size = 0;
+            var result = GetExtendedTcpTable(
+                IntPtr.Zero,
+                ref size,
+                false,
+                AddressFamilyInterNetwork,
+                TcpTableOwnerPidAll,
+                0);
+
+            if (result != ErrorInsufficientBuffer && result != 0)
+            {
+                return 0;
+            }
+
+            if (size <= 0)
+            {
+                return 0;
+            }
+
+            var buffer = Marshal.AllocHGlobal(size);
+
+            try
+            {
+                result = GetExtendedTcpTable(
+                    buffer,
+                    ref size,
+                    false,
+                    AddressFamilyInterNetwork,
+                    TcpTableOwnerPidAll,
+                    0);
+
+                if (result != 0)
+                {
+                    return 0;
+                }
+
+                var count = Marshal.ReadInt32(buffer);
+                var rowSize = Marshal.SizeOf<MibTcpRowOwnerPid>();
+                var firstRow = IntPtr.Add(buffer, sizeof(int));
+
+                for (var index = 0; index < count; index++)
+                {
+                    var row = Marshal.PtrToStructure<MibTcpRowOwnerPid>(
+                        IntPtr.Add(firstRow, index * rowSize));
+
+                    var localPort = (ushort)IPAddress.NetworkToHostOrder(
+                        (short)(row.LocalPort & 0xFFFF));
+
+                    if (row.State == TcpStateListen
+                        && localPort == port
+                        && row.OwningProcessId != 0)
+                    {
+                        return (int)row.OwningProcessId;
+                    }
+                }
+
+                return 0;
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(buffer);
+            }
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MibTcpRowOwnerPid
+        {
+            public uint State;
+            public uint LocalAddress;
+            public uint LocalPort;
+            public uint RemoteAddress;
+            public uint RemotePort;
+            public uint OwningProcessId;
+        }
+
+        [DllImport("iphlpapi.dll", SetLastError = true)]
+        private static extern uint GetExtendedTcpTable(
+            IntPtr tcpTable,
+            ref int size,
+            [MarshalAs(UnmanagedType.Bool)] bool order,
+            int addressFamily,
+            int tableClass,
+            uint reserved);
     }
 }

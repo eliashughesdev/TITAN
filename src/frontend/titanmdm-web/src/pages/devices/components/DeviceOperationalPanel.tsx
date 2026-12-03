@@ -353,8 +353,8 @@ export function DeviceOperationalPanel({
     useAuth()
 
   const canRing =
-    hasPermission('devices.commands') ||
-    hasPermission('android.enterprise.actions')
+    hasPermission('devices.commands.edit') ||
+    hasPermission('android.actions.edit')
 
   const [
     snapshot,

@@ -62,9 +62,6 @@ public static class AutomationEnterpriseServiceCollectionExtensions
         services.AddHostedService<
             AutomationQueueWorker>();
 
-        services.AddHostedService<
-            AutomationPermissionSeeder>();
-
         return services;
     }
 }

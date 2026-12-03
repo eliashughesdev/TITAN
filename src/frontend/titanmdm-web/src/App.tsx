@@ -41,6 +41,10 @@ import {
   LoginPage,
 } from './pages/LoginPage'
 
+import {
+  InstallAppPage,
+} from './pages/install/InstallAppPage'
+
 const LaunchpadPage = lazy(() => import('./pages/launchpad/LaunchpadPage').then(m => ({ default: m.LaunchpadPage })))
 
 const DevicesPage = lazy(() => import('./pages/devices/DevicesPage').then(m => ({ default: m.DevicesPage })))
@@ -163,9 +167,9 @@ const applicationRoutes:
         helpdeskPermissions
           .inboxAll,
 
-        'helpdesk.view',
+        'helpdesk.tickets.view',
 
-        'tickets.view',
+        'helpdesk.tickets.view',
       ],
 
       helpdeskConsole:
@@ -186,7 +190,7 @@ const applicationRoutes:
         helpdeskPermissions
           .agentAccess,
 
-        'tickets.view',
+        'helpdesk.tickets.view',
       ],
 
       helpdeskConsole:
@@ -209,9 +213,9 @@ const applicationRoutes:
     helpdeskPermissions
       .adminAccess,
 
-    'helpdesk.manage',
+    'helpdesk.administration.edit',
 
-    'settings.manage',
+    'settings.general.edit',
   ],
 
   helpdeskConsole:
@@ -229,11 +233,11 @@ const applicationRoutes:
         helpdeskPermissions
           .slaView,
 
-        'tickets.comment',
+        'helpdesk.replies.edit',
 
-        'tickets.assign',
+        'helpdesk.assignment.edit',
 
-        'helpdesk.manage',
+        'helpdesk.administration.edit',
       ],
 
       helpdeskConsole:
@@ -251,7 +255,7 @@ const applicationRoutes:
         helpdeskPermissions
           .kpiView,
 
-        'helpdesk.view',
+        'helpdesk.tickets.view',
       ],
 
       helpdeskConsole:
@@ -269,7 +273,7 @@ const applicationRoutes:
         helpdeskPermissions
           .automationView,
 
-        'helpdesk.manage',
+        'helpdesk.administration.edit',
       ],
 
       helpdeskConsole:
@@ -287,9 +291,9 @@ const applicationRoutes:
         helpdeskPermissions
           .adminAccess,
 
-        'helpdesk.manage',
+        'helpdesk.administration.edit',
 
-        'settings.manage',
+        'settings.general.edit',
       ],
 
       helpdeskConsole:
@@ -307,9 +311,9 @@ const applicationRoutes:
         helpdeskPermissions
           .adminAccess,
 
-        'helpdesk.manage',
+        'helpdesk.administration.edit',
 
-        'settings.manage',
+        'settings.general.edit',
       ],
 
       helpdeskConsole:
@@ -333,7 +337,7 @@ const applicationRoutes:
         helpdeskPermissions
           .adminAccess,
 
-        'helpdesk.manage',
+        'helpdesk.administration.edit',
       ],
 
       helpdeskConsole:
@@ -360,7 +364,7 @@ const applicationRoutes:
         helpdeskPermissions
           .adminAccess,
 
-        'helpdesk.manage',
+        'helpdesk.administration.edit',
       ],
 
       helpdeskConsole:
@@ -381,7 +385,7 @@ const applicationRoutes:
         helpdeskPermissions
           .groupsView,
 
-        'helpdesk.manage',
+        'helpdesk.administration.edit',
       ],
 
       helpdeskConsole:
@@ -399,7 +403,7 @@ const applicationRoutes:
         helpdeskPermissions
           .reportsView,
 
-        'tickets.view',
+        'helpdesk.tickets.view',
       ],
 
       helpdeskConsole:
@@ -454,9 +458,9 @@ const applicationRoutes:
     helpdeskPermissions
       .adminAccess,
 
-    'helpdesk.manage',
+    'helpdesk.administration.edit',
 
-    'settings.manage',
+    'settings.general.edit',
   ],
 
   helpdeskConsole:
@@ -474,9 +478,9 @@ const applicationRoutes:
         helpdeskPermissions
           .adminAccess,
 
-        'helpdesk.manage',
+        'helpdesk.administration.edit',
 
-        'settings.manage',
+        'settings.general.edit',
       ],
 
       helpdeskConsole:
@@ -491,7 +495,7 @@ const applicationRoutes:
         <DashboardPage />,
 
       permissions: [
-        'dashboard.view',
+        'dashboard.main.view',
       ],
     },
 
@@ -503,8 +507,8 @@ const applicationRoutes:
         <PonchesPage />,
 
       permissions: [
-        'workspace.ponches.view',
-        'ponches.manage',
+        'ponches.workspace.view',
+        'ponches.administration.edit',
       ],
     },
 
@@ -529,7 +533,7 @@ const applicationRoutes:
         <DevicesPage />,
 
       permissions: [
-        'devices.view',
+        'devices.inventory.view',
       ],
     },
 
@@ -541,7 +545,7 @@ const applicationRoutes:
         <DeviceEntryPage />,
 
       permissions: [
-        'devices.view',
+        'devices.inventory.view',
       ],
     },
 
@@ -553,7 +557,7 @@ const applicationRoutes:
         <DeviceDetailPage />,
 
       permissions: [
-        'devices.view',
+        'devices.inventory.view',
       ],
     },
 
@@ -565,7 +569,7 @@ const applicationRoutes:
         <WindowsControlCenterPage />,
 
       permissions: [
-        'devices.commands',
+        'devices.commands.edit',
       ],
     },
 
@@ -577,7 +581,7 @@ const applicationRoutes:
         <EnrollmentPage />,
 
       permissions: [
-        'enrollment.view',
+        'devices.enrollment.view',
       ],
     },
 
@@ -589,7 +593,7 @@ const applicationRoutes:
         <PoliciesPage />,
 
       permissions: [
-        'policies.view',
+        'policies.catalog.view',
       ],
     },
 
@@ -601,7 +605,7 @@ const applicationRoutes:
         <PolicyEditorPage />,
 
       permissions: [
-        'policies.manage',
+        'policies.catalog.edit',
       ],
     },
 
@@ -613,8 +617,8 @@ const applicationRoutes:
         <PolicyEditorPage />,
 
       permissions: [
-        'policies.view',
-        'policies.manage',
+        'policies.catalog.view',
+        'policies.catalog.edit',
       ],
     },
 
@@ -626,7 +630,7 @@ const applicationRoutes:
         <DeviceGroupsPage />,
 
       permissions: [
-        'devices.view',
+        'devices.inventory.view',
       ],
     },
 
@@ -638,7 +642,7 @@ const applicationRoutes:
         <AppsPage />,
 
       permissions: [
-        'apps.view',
+        'policies.apps.view',
       ],
     },
 
@@ -650,7 +654,7 @@ const applicationRoutes:
         <SecurityPage />,
 
       permissions: [
-        'security.view',
+        'policies.security.view',
       ],
     },
 
@@ -662,7 +666,7 @@ const applicationRoutes:
         <CompliancePage />,
 
       permissions: [
-        'compliance.view',
+        'policies.compliance.view',
       ],
     },
 
@@ -674,7 +678,7 @@ const applicationRoutes:
         <KioskPage />,
 
       permissions: [
-        'kiosk.view',
+        'android.kiosk.view',
       ],
     },
 
@@ -690,7 +694,7 @@ const applicationRoutes:
       ],
 
       allPermissions: [
-        'policies.view',
+        'policies.catalog.view',
       ],
     },
 
@@ -714,7 +718,7 @@ const applicationRoutes:
         <GeofencingPage />,
 
       permissions: [
-        'geofencing.view',
+        'android.geofencing.view',
       ],
     },
 
@@ -726,7 +730,7 @@ const applicationRoutes:
         <FleetMapPage />,
 
       permissions: [
-        'geofencing.view',
+        'android.geofencing.view',
       ],
     },
 
@@ -738,22 +742,22 @@ const applicationRoutes:
         <AutomationPage />,
 
       permissions: [
-        'automation.view',
-        'automation.manage',
-        'automation.admin',
+        'automation.rules.view',
+        'automation.rules.edit',
+        'automation.engine.edit',
       ],
     },
 
     {
       path: 'remote',
       page: <RemoteSupportDirectoryPage />,
-      permissions: ['remote.view'],
-      allPermissions: ['devices.view'],
+      permissions: ['remote.sessions.view'],
+      allPermissions: ['devices.inventory.view'],
     },
     {
       path: 'remote/viewer',
       page: <RemotePage />,
-      permissions: ['remote.view'],
+      permissions: ['remote.sessions.view'],
     },
 
     {
@@ -764,7 +768,7 @@ const applicationRoutes:
         <ReportsPage />,
 
       permissions: [
-        'reports.view',
+        'reports.general.view',
       ],
     },
 
@@ -776,7 +780,7 @@ const applicationRoutes:
         <AuditPage />,
 
       permissions: [
-        'audit.view',
+        'settings.audit.view',
       ],
     },
 
@@ -788,7 +792,7 @@ const applicationRoutes:
         <UsersPage />,
 
       permissions: [
-        'users.view',
+        'settings.users.view',
       ],
     },
 
@@ -800,7 +804,7 @@ const applicationRoutes:
         <RolesPage />,
 
       permissions: [
-        'roles.view',
+        'settings.roles.view',
       ],
     },
 
@@ -812,7 +816,7 @@ const applicationRoutes:
         <SitesPage />,
 
       permissions: [
-        'sites.view',
+        'settings.sites.view',
       ],
     },
 
@@ -824,7 +828,7 @@ const applicationRoutes:
         <AssistantProviderSettingsPage />,
 
       permissions: [
-        'settings.view',
+        'settings.general.view',
       ],
     },
 
@@ -836,7 +840,7 @@ const applicationRoutes:
         <SettingsPage />,
 
       permissions: [
-        'settings.view',
+        'settings.general.view',
       ],
     },
   ]
@@ -864,13 +868,21 @@ function App() {
         }
       />
 
+      {/* Pública: certificado e instalación de la PWA sin iniciar sesión. */}
+      <Route
+        path="/instalar"
+        element={
+          <InstallAppPage />
+        }
+      />
+
       <Route
         path="/inventory/embed"
         element={
           <PermissionRoute
             anyOf={[
-              'inventory.manage',
-              'inventory.assets.manage',
+              'inventory.operations.edit',
+              'inventory.assets.edit',
             ]}
           >
             <InventoryEmbedPage />
@@ -910,7 +922,7 @@ function App() {
                 helpdeskPermissions
                   .requestOwnView,
 
-                'tickets.create',
+                'helpdesk.requests.edit',
               ]}
             >
               <MyHelpdeskPage />
@@ -926,7 +938,7 @@ function App() {
                 helpdeskPermissions
                   .requestCreate,
 
-                'tickets.create',
+                'helpdesk.requests.edit',
               ]}
             >
               <HelpdeskRequesterCreatePage />
@@ -942,7 +954,7 @@ function App() {
                 helpdeskPermissions
                   .requestOwnView,
 
-                'tickets.create',
+                'helpdesk.requests.edit',
               ]}
             >
               <>

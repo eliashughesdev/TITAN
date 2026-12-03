@@ -139,7 +139,7 @@ export function HelpdeskEntraSettingsPage() {
 
   const canAssignAccess =
     hasPermission(
-      'users.manage',
+      'settings.users.edit',
     )
 
   const [

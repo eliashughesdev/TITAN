@@ -11,22 +11,22 @@ public sealed class AutomationControllerPermissionTests
     [Theory]
     [InlineData(
         nameof(AutomationController.CreateEnterpriseRule),
-        "permission:automation.create|automation.manage|automation.admin")]
+        "permission:automation.rules.edit|automation.engine.edit")]
     [InlineData(
         nameof(AutomationController.UpdateEnterpriseRule),
-        "permission:automation.edit|automation.manage|automation.admin")]
+        "permission:automation.rules.edit|automation.engine.edit")]
     [InlineData(
         nameof(AutomationController.Simulate),
-        "permission:automation.simulate|automation.admin")]
+        "permission:automation.simulation.edit|automation.engine.edit")]
     [InlineData(
         nameof(AutomationController.RetryExecution),
-        "permission:automation.execute|automation.admin")]
+        "permission:automation.execution.edit|automation.engine.edit")]
     [InlineData(
         nameof(AutomationController.Dashboard),
-        "permission:automation.view|automation.manage|automation.admin")]
+        "permission:automation.rules.view|automation.rules.edit|automation.engine.edit")]
     [InlineData(
         nameof(AutomationController.DeleteSchedule),
-        "permission:automation.admin|automation.manage")]
+        "permission:automation.rules.delete|automation.engine.edit")]
     public void EnterpriseEndpointRequiresExpectedPermission(
         string methodName,
         string expectedPolicy)

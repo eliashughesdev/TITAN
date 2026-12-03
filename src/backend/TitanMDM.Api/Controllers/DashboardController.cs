@@ -53,7 +53,7 @@ public sealed class DashboardController
     {
         if (
             !HasPermission(
-                "dashboard.view"))
+                "dashboard.main.view"))
         {
             return Forbid();
         }
@@ -176,11 +176,11 @@ public sealed class DashboardController
         {
             DashboardWorkspace.Windows =>
                 HasPermission(
-                    "workspace.windows.view"),
+                    "devices.workspace.view"),
 
             DashboardWorkspace.Android =>
                 HasPermission(
-                    "workspace.android.view"),
+                    "android.workspace.view"),
 
             DashboardWorkspace.Global =>
                 HasPermission(

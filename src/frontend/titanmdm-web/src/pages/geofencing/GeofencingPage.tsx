@@ -200,6 +200,9 @@ export function GeofencingPage() {
   const canManage = hasPermission(
     Permissions.geofencing.manage,
   )
+  const canDelete = hasPermission(
+    Permissions.geofencing.delete,
+  )
   const provider = useMemo(
     () => getActiveProvider(),
     [],
@@ -707,7 +710,7 @@ export function GeofencingPage() {
   async function deleteGeofence(
     geofence: Geofence,
   ) {
-    if (!canManage) {
+    if (!canDelete) {
       setError(
         'Tu rol no tiene permiso para eliminar geocercas.',
       )
@@ -1286,7 +1289,7 @@ export function GeofencingPage() {
                       type="button"
                       className="geo-delete"
                       disabled={
-                        !canManage ||
+                        !canDelete ||
                         working
                       }
                       aria-label={`Eliminar ${geofence.name}`}

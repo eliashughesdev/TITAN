@@ -451,6 +451,13 @@ export function LoginPage() {
                   Acceso protegido por TitanMDM Security
                 </span>
               </div>
+
+              <a
+                href="/instalar"
+                className="login-install-link"
+              >
+                Instalar la app en este dispositivo y su certificado
+              </a>
             </div>
 
             {transitionPhase && (

@@ -85,7 +85,7 @@ export function RemoteSupportDirectoryPage() {
   const { user } = useAuth()
 
   const canManage =
-    user?.permissions?.includes('remote.manage') ?? false
+    user?.permissions?.includes('remote.sessions.edit') ?? false
 
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')

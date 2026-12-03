@@ -39,8 +39,14 @@ export interface InventoryAccess {
   canManageAssets: boolean
   /** Sesiones y conteos fisicos (ItamController exige inventory.manage). */
   canManageSessions: boolean
-  /** Alta/edicion/baja de sucursales, departamentos, modelos, etc. */
+  /** Alta/edicion de sucursales, departamentos, modelos, etc. */
   canManageCatalogs: boolean
+  /** Baja de activos (inventory.assets.delete). */
+  canDeleteAssets: boolean
+  /** Desactivacion de colaboradores (inventory.employees.delete). */
+  canDeleteEmployees: boolean
+  /** Eliminacion de elementos de catalogo (inventory.catalogs.delete). */
+  canDeleteCatalogs: boolean
   /** Exportacion de reportes ITAM a Excel/PDF. */
   canExportReports: boolean
   nav: InventoryNavGroup[]
@@ -55,6 +61,9 @@ export function buildInventoryAccess(hasPermission: (permission: string) => bool
     canManageAssets: any([P.manage, P.assetsManage]),
     canManageSessions: hasPermission(P.manage),
     canManageCatalogs: any([P.catalogsManage, P.manage]),
+    canDeleteAssets: hasPermission(P.assetsDelete),
+    canDeleteEmployees: hasPermission(P.employeesDelete),
+    canDeleteCatalogs: hasPermission(P.catalogsDelete),
     canExportReports: any([P.reportsExport, P.manage]),
     nav: inventoryNav
       .map(group => ({ ...group, items: group.items.filter(item => canSee(item.id)) }))

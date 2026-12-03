@@ -36,7 +36,7 @@ const authorization = vi.hoisted(() => ({
 vi.mock('../../../auth/AuthContext', () => ({
   useAuth: () => ({
     hasPermission: (permission: string) =>
-      permission === 'android.enterprise.manage'
+      permission === 'android.enterprise.edit'
         ? authorization.manage
         : true,
   }),

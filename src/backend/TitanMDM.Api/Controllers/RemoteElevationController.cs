@@ -54,7 +54,7 @@ public sealed class RemoteElevationController : ControllerBase
         if (identity is null)
             return Unauthorized();
 
-        if (!HasPermission("remote.view"))
+        if (!HasPermission("remote.sessions.view"))
             return Forbid();
 
         var session = await _db.RemoteSessions
@@ -84,8 +84,8 @@ public sealed class RemoteElevationController : ControllerBase
         }
 
         var permissionPresent =
-            HasPermission("remote.manage") &&
-            HasPermission("remote.elevate");
+            HasPermission("remote.sessions.edit") &&
+            HasPermission("remote.elevation.edit");
 
         return Ok(new
         {
@@ -116,8 +116,8 @@ public sealed class RemoteElevationController : ControllerBase
         if (identity is null)
             return Unauthorized();
 
-        if (!HasPermission("remote.manage") ||
-            !HasPermission("remote.elevate"))
+        if (!HasPermission("remote.sessions.edit") ||
+            !HasPermission("remote.elevation.edit"))
         {
             _logger.LogWarning(
                 "Remote elevation permission denied. Session={SessionId}, User={UserId}.",

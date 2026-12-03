@@ -44,4 +44,27 @@ public sealed class PythonServiceOptions
 
     /// <summary>Espera máxima cuando Python cae repetidamente al arrancar.</summary>
     public int MaxRestartDelaySeconds { get; init; } = 60;
+
+    /// <summary>
+    /// Endpoint HTTP que el watchdog consulta para detectar procesos
+    /// congelados (no basta con que el puerto siga abierto).
+    /// </summary>
+    public string HealthPath { get; init; } = "/api/health";
+
+    /// <summary>Frecuencia del chequeo de salud mientras Python corre.</summary>
+    public int HealthCheckIntervalSeconds { get; init; } = 15;
+
+    /// <summary>Timeout de cada solicitud de salud.</summary>
+    public int HealthCheckTimeoutSeconds { get; init; } = 10;
+
+    /// <summary>
+    /// Tiempo máximo para que Python responda al arrancar antes de
+    /// considerarlo congelado y reiniciarlo.
+    /// </summary>
+    public int StartupTimeoutSeconds { get; init; } = 90;
+
+    /// <summary>
+    /// Fallos de salud consecutivos antes de matar y relanzar el proceso.
+    /// </summary>
+    public int UnhealthyThreshold { get; init; } = 3;
 }

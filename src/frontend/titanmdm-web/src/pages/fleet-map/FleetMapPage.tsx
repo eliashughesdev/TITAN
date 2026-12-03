@@ -145,8 +145,8 @@ export function FleetMapPage() {
   const { hasPermission } = useAuth()
   const provider = getActiveProvider()
   const canRing =
-    hasPermission('devices.commands') ||
-    hasPermission('android.enterprise.actions')
+    hasPermission('devices.commands.edit') ||
+    hasPermission('android.actions.edit')
   const [ringing, setRinging] = useState(false)
   const [ringNotice, setRingNotice] = useState<{
     deviceId: string

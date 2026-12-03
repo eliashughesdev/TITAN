@@ -1,3 +1,4 @@
+using TitanMDM.Application.Security;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
@@ -704,6 +705,11 @@ public sealed class EntraLoginController : ControllerBase
             DateTime.UtcNow
                 .AddDays(
                     _jwt.RefreshTokenDays);
+
+        permissions =
+            PermissionCatalog.EffectivePermissions(
+                roles,
+                permissions);
 
         var accessToken =
             _tokens.GenerateAccessToken(

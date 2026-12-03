@@ -38,12 +38,12 @@ public sealed class HelpdeskFollowupController
         CancellationToken cancellationToken = default)
     {
         var manager =
-            Has("helpdesk.manage") ||
-            Has("settings.manage");
+            Has("helpdesk.administration.edit") ||
+            Has("settings.general.edit");
 
         if (!manager &&
-            !Has("tickets.comment") &&
-            !Has("tickets.assign"))
+            !Has("helpdesk.replies.edit") &&
+            !Has("helpdesk.assignment.edit"))
         {
             return Forbid();
         }

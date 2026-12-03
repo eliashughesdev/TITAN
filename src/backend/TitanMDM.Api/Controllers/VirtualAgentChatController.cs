@@ -238,7 +238,7 @@ public sealed class VirtualAgentChatController
 
         if (
             permissions.Contains(
-                "tickets.create",
+                "helpdesk.requests.edit",
                 StringComparer
                     .OrdinalIgnoreCase))
         {

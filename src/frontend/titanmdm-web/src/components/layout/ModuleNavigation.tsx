@@ -78,63 +78,63 @@ const windowsLinks:
       'Resumen',
       '/dashboard?workspace=windows',
       Monitor,
-      'dashboard.view',
+      'dashboard.main.view',
     ),
 
     link(
       'Dispositivos',
       '/devices?workspace=windows',
       Monitor,
-      'devices.view',
+      'devices.inventory.view',
     ),
 
     link(
       'Grupos',
       '/groups?workspace=windows',
       Users,
-      'devices.view',
+      'devices.inventory.view',
     ),
 
     link(
       'Inscripción',
       '/enrollment?workspace=windows',
       Smartphone,
-      'enrollment.view',
+      'devices.enrollment.view',
     ),
 
     link(
       'Políticas',
       '/policies?workspace=windows',
       ClipboardList,
-      'policies.view',
+      'policies.catalog.view',
     ),
 
     link(
       'Aplicaciones',
       '/apps?workspace=windows',
       Package,
-      'apps.view',
+      'policies.apps.view',
     ),
 
     link(
       'Seguridad',
       '/security?workspace=windows',
       Shield,
-      'security.view',
+      'policies.security.view',
     ),
 
     link(
       'Soporte remoto',
       '/remote?workspace=windows',
       Headphones,
-      'remote.view',
+      'remote.sessions.view',
     ),
 
     link(
       'Reportes',
       '/reports?workspace=windows',
       FileBarChart,
-      'reports.view',
+      'reports.general.view',
     ),
   ]
 
@@ -150,42 +150,42 @@ const androidLinks:
       'Resumen',
       '/dashboard?workspace=android',
       BarChart3,
-      'dashboard.view',
+      'dashboard.main.view',
     ),
 
     link(
       'Dispositivos',
       '/devices?workspace=android',
       Smartphone,
-      'devices.view',
+      'devices.inventory.view',
     ),
 
     link(
       'Inscripción',
       '/enrollment?workspace=android',
       Smartphone,
-      'enrollment.view',
+      'devices.enrollment.view',
     ),
 
     link(
       'Políticas',
       '/policies?workspace=android',
       ClipboardList,
-      'policies.view',
+      'policies.catalog.view',
     ),
 
     link(
       'Aplicaciones',
       '/apps?workspace=android',
       Package,
-      'apps.view',
+      'policies.apps.view',
     ),
 
     link(
       'Kiosk',
       '/kiosk?workspace=android',
       Cog,
-      'kiosk.view',
+      'android.kiosk.view',
     ),
 
     link(
@@ -206,14 +206,14 @@ const androidLinks:
       'Geofencing',
       '/geofencing?workspace=android',
       MapPin,
-      'geofencing.view',
+      'android.geofencing.view',
     ),
 
     link(
       'Mapa de Flota',
       '/fleet-map?workspace=android',
       MapPinned,
-      'geofencing.view',
+      'android.geofencing.view',
     ),
   ]
 
@@ -314,35 +314,35 @@ const adminLinks:
       'General',
       '/settings?workspace=administration',
       Settings,
-      'settings.view',
+      'settings.general.view',
     ),
 
     link(
       'Usuarios',
       '/users?workspace=administration',
       Users,
-      'users.view',
+      'settings.users.view',
     ),
 
     link(
       'Roles',
       '/roles?workspace=administration',
       Shield,
-      'roles.view',
+      'settings.roles.view',
     ),
 
     link(
       'Localidades',
       '/sites?workspace=administration',
       Building2,
-      'sites.view',
+      'settings.sites.view',
     ),
 
     link(
       'Auditoría',
       '/audit?workspace=administration',
       ScrollText,
-      'audit.view',
+      'settings.audit.view',
     ),
   ]
 
@@ -455,7 +455,7 @@ export function ModuleNavigation() {
   ) {
     if (
       !hasPermission(
-        'workspace.windows.view',
+        'devices.workspace.view',
       )
     ) {
       return null
@@ -480,7 +480,7 @@ export function ModuleNavigation() {
   ) {
     if (
       !hasPermission(
-        'workspace.android.view',
+        'android.workspace.view',
       )
     ) {
       return null
@@ -505,7 +505,7 @@ export function ModuleNavigation() {
   ) {
     if (
       !hasPermission(
-        'workspace.administration.view',
+        'settings.workspace.view',
       )
     ) {
       return null
@@ -530,7 +530,7 @@ export function ModuleNavigation() {
   ) {
     const canEnterHelpdesk =
       hasPermission(
-        'workspace.helpdesk.view',
+        'helpdesk.workspace.view',
       )
       ||
       staff

@@ -91,7 +91,7 @@ export function DevicesPage() {
 
   const canManageAndroid =
     hasPermission(
-      'android.enterprise.manage',
+      'android.enterprise.edit',
     )
 
   /* ============================================================

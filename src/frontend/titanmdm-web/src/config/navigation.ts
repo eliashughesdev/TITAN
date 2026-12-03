@@ -57,7 +57,7 @@ export const navigationItems:
         '/dashboard',
 
       permission:
-        'dashboard.view',
+        'dashboard.main.view',
 
       icon:
         PanelsTopLeft,
@@ -71,7 +71,7 @@ export const navigationItems:
         '/devices',
 
       permission:
-        'devices.view',
+        'devices.inventory.view',
 
       icon:
         MonitorSmartphone,
@@ -85,7 +85,7 @@ export const navigationItems:
         '/groups',
 
       permission:
-        'devices.view',
+        'devices.inventory.view',
 
       icon:
         Network,
@@ -99,7 +99,7 @@ export const navigationItems:
         '/enrollment',
 
       permission:
-        'enrollment.view',
+        'devices.enrollment.view',
 
       icon:
         Smartphone,
@@ -113,7 +113,7 @@ export const navigationItems:
         '/policies',
 
       permission:
-        'policies.view',
+        'policies.catalog.view',
 
       icon:
         ClipboardCheck,
@@ -127,7 +127,7 @@ export const navigationItems:
         '/apps',
 
       permission:
-        'apps.view',
+        'policies.apps.view',
 
       icon:
         AppWindow,
@@ -141,7 +141,7 @@ export const navigationItems:
         '/security',
 
       permission:
-        'security.view',
+        'policies.security.view',
 
       icon:
         ShieldCheck,
@@ -155,7 +155,7 @@ export const navigationItems:
         '/compliance',
 
       permission:
-        'compliance.view',
+        'policies.compliance.view',
 
       icon:
         PanelsTopLeft,
@@ -169,7 +169,7 @@ export const navigationItems:
         '/kiosk',
 
       permission:
-        'kiosk.view',
+        'android.kiosk.view',
 
       icon:
         PackageOpen,
@@ -183,7 +183,7 @@ export const navigationItems:
         '/geofencing',
 
       permission:
-        'geofencing.view',
+        'android.geofencing.view',
 
       icon:
         MapPinned,
@@ -197,7 +197,7 @@ export const navigationItems:
         '/automation',
 
       permission:
-        'devices.commands',
+        'devices.commands.edit',
 
       icon:
         Workflow,
@@ -211,7 +211,7 @@ export const navigationItems:
         '/remote',
 
       permission:
-        'remote.view',
+        'remote.sessions.view',
 
       icon:
         RadioTower,
@@ -219,13 +219,13 @@ export const navigationItems:
     {
   label: 'Mesa de ayuda',
   path: '/helpdesk?workspace=helpdesk',
-  permission: 'tickets.view',
+  permission: 'helpdesk.tickets.view',
   icon: Headphones,
 },
 {
   label: 'Operación de la mesa',
   path: '/helpdesk/operations?workspace=helpdesk',
-  permission: 'helpdesk.manage',
+  permission: 'helpdesk.administration.edit',
   icon: MapPinned,
 },
 {
@@ -242,7 +242,7 @@ export const navigationItems:
         '/reports',
 
       permission:
-        'reports.view',
+        'reports.general.view',
 
       icon:
         FileBarChart,
@@ -256,7 +256,7 @@ export const navigationItems:
         '/audit',
 
       permission:
-        'audit.view',
+        'settings.audit.view',
 
       icon:
         ScrollText,
@@ -270,7 +270,7 @@ export const navigationItems:
         '/users',
 
       permission:
-        'users.view',
+        'settings.users.view',
 
       icon:
         Users,
@@ -284,7 +284,7 @@ export const navigationItems:
         '/roles',
 
       permission:
-        'roles.view',
+        'settings.roles.view',
 
       icon:
         UserCog,
@@ -298,7 +298,7 @@ export const navigationItems:
         '/settings',
 
       permission:
-        'settings.view',
+        'settings.general.view',
 
       icon:
         Settings,

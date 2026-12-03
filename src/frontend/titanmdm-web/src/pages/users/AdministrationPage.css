@@ -491,37 +491,6 @@
   font-size: 9px;
 }
 
-.admin-permission-modules {
-  display: grid;
-  gap: 12px;
-}
-
-.admin-permission-module {
-  border: 1px solid #e4e9f1;
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.admin-permission-module > header {
-  display: flex;
-  justify-content: space-between;
-  padding: 11px 13px;
-  background: #f7f9fc;
-}
-
-.admin-permission-module > header strong {
-  font-size: 11px;
-}
-
-.admin-permission-module > header span {
-  color: #8994a5;
-  font-size: 9px;
-}
-
-.admin-permission-module .admin-permission-list {
-  padding: 10px;
-}
-
 @media (max-width: 1100px) {
   .admin-summary {
     grid-template-columns: repeat(2, 1fr);

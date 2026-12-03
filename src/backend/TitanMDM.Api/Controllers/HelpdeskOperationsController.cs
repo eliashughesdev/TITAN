@@ -579,7 +579,7 @@ public sealed class HelpdeskOperationsController : ControllerBase
             where user.OrganizationId == organizationId &&
                   user.IsActive &&
                   permission.IsActive &&
-                  permission.Code == "tickets.comment"
+                  permission.Code == "helpdesk.replies.edit"
             select user.Id
         ).Distinct();
 
@@ -589,12 +589,12 @@ public sealed class HelpdeskOperationsController : ControllerBase
             (
                 string.Equals(
                     claim.Value,
-                    "helpdesk.manage",
+                    "helpdesk.administration.edit",
                     StringComparison.OrdinalIgnoreCase)
                 ||
                 string.Equals(
                     claim.Value,
-                    "settings.manage",
+                    "settings.general.edit",
                     StringComparison.OrdinalIgnoreCase)
             ));
 

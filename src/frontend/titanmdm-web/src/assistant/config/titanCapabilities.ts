@@ -14,7 +14,7 @@ export const titanCapabilities:
     description:
       'Consultar información general de TitanMDM.',
     requiredPermissions: [
-      'dashboard.view',
+      'dashboard.main.view',
     ],
     mode: 'read',
   },
@@ -24,7 +24,7 @@ export const titanCapabilities:
     description:
       'Consultar inventario y estado de dispositivos.',
     requiredPermissions: [
-      'devices.view',
+      'devices.inventory.view',
     ],
     mode: 'read',
   },
@@ -34,7 +34,7 @@ export const titanCapabilities:
     description:
       'Consultar información de inscripción.',
     requiredPermissions: [
-      'enrollment.view',
+      'devices.enrollment.view',
     ],
     mode: 'read',
   },
@@ -44,7 +44,7 @@ export const titanCapabilities:
     description:
       'Consultar políticas MDM.',
     requiredPermissions: [
-      'policies.view',
+      'policies.catalog.view',
     ],
     mode: 'read',
   },
@@ -54,7 +54,7 @@ export const titanCapabilities:
     description:
       'Consultar inventario de aplicaciones.',
     requiredPermissions: [
-      'apps.view',
+      'policies.apps.view',
     ],
     mode: 'read',
   },
@@ -64,7 +64,7 @@ export const titanCapabilities:
     description:
       'Consultar postura de seguridad.',
     requiredPermissions: [
-      'security.view',
+      'policies.security.view',
     ],
     mode: 'read',
   },
@@ -74,7 +74,7 @@ export const titanCapabilities:
     description:
       'Consultar evaluaciones de cumplimiento.',
     requiredPermissions: [
-      'compliance.view',
+      'policies.compliance.view',
     ],
     mode: 'read',
   },
@@ -84,7 +84,7 @@ export const titanCapabilities:
     description:
       'Consultar configuración Kiosk.',
     requiredPermissions: [
-      'kiosk.view',
+      'android.kiosk.view',
     ],
     mode: 'read',
   },
@@ -94,7 +94,7 @@ export const titanCapabilities:
     description:
       'Consultar zonas y asignaciones.',
     requiredPermissions: [
-      'geofencing.view',
+      'android.geofencing.view',
     ],
     mode: 'read',
   },
@@ -104,7 +104,7 @@ export const titanCapabilities:
     description:
       'Consultar funciones de soporte remoto.',
     requiredPermissions: [
-      'remote.view',
+      'remote.sessions.view',
     ],
     mode: 'read',
   },
@@ -114,7 +114,7 @@ export const titanCapabilities:
     description:
       'Consultar reportes disponibles.',
     requiredPermissions: [
-      'reports.view',
+      'reports.general.view',
     ],
     mode: 'read',
   },
@@ -124,7 +124,7 @@ export const titanCapabilities:
     description:
       'Consultar registros de auditoría.',
     requiredPermissions: [
-      'audit.view',
+      'settings.audit.view',
     ],
     mode: 'read',
   },
@@ -134,7 +134,7 @@ export const titanCapabilities:
     description:
       'Consultar usuarios del tenant.',
     requiredPermissions: [
-      'users.view',
+      'settings.users.view',
     ],
     mode: 'read',
   },
@@ -144,7 +144,7 @@ export const titanCapabilities:
     description:
       'Consultar roles y permisos.',
     requiredPermissions: [
-      'roles.view',
+      'settings.roles.view',
     ],
     mode: 'read',
   },
@@ -154,7 +154,7 @@ export const titanCapabilities:
     description:
       'Consultar configuración de TitanMDM.',
     requiredPermissions: [
-      'settings.view',
+      'settings.general.view',
     ],
     mode: 'read',
   },

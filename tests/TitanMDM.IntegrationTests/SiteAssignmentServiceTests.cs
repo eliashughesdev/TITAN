@@ -169,8 +169,8 @@ public sealed class SiteAssignmentServiceTests
             .Select(attribute => attribute.Policy)
             .ToArray();
 
-        Assert.Contains("permission:users.manage", policies);
-        Assert.Contains("permission:sites.manage", policies);
+        Assert.Contains("permission:settings.users.edit", policies);
+        Assert.Contains("permission:settings.sites.edit", policies);
     }
 
     private static TitanMdmDbContext Open()

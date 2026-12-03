@@ -22,35 +22,32 @@ public sealed class MyHelpdeskController
     // ============================================================
 
     private const string PortalAccess =
-        "helpdesk.portal.access";
+        "helpdesk.portal.view";
 
     private const string RequestCreate =
-        "helpdesk.request.create";
+        "helpdesk.requests.edit";
 
     private const string RequestOwnView =
-        "helpdesk.request.own.view";
+        "helpdesk.requests.view";
 
     private const string RequestOwnComment =
-        "helpdesk.request.own.comment";
+        "helpdesk.requests.edit";
 
     private const string RequestOwnReopen =
-        "helpdesk.request.own.reopen";
-
-    private const string RequestOwnConfirm =
-        "helpdesk.request.own.confirm";
+        "helpdesk.requests.edit";
 
     private const string AdminAccess =
-        "helpdesk.admin.access";
+        "helpdesk.administration.view";
 
     // ============================================================
     // LEGACY COMPATIBILITY
     // ============================================================
 
     private const string LegacyTicketsCreate =
-        "tickets.create";
+        "helpdesk.requests.edit";
 
     private const string LegacyHelpdeskManage =
-        "helpdesk.manage";
+        "helpdesk.administration.edit";
 
     private readonly TitanMdmDbContext
         _db;
@@ -941,7 +938,6 @@ public sealed class MyHelpdeskController
         return HasAnyPermission(
             PortalAccess,
             RequestOwnReopen,
-            RequestOwnConfirm,
             AdminAccess,
             LegacyHelpdeskManage);
     }

@@ -323,10 +323,10 @@ public sealed class HelpdeskRoutingSqlTests(RoutingSqlFixture fixture) : IClassF
         var team = new HelpdeskTeam(org.Id, "Network", null);
         team.ConfigureCategories(["network"]);
         var role = new Role(org.Id, "Technician");
-        var permission = await db.Permissions.FirstOrDefaultAsync(x => x.Code == "helpdesk.ticket.assign");
+        var permission = await db.Permissions.FirstOrDefaultAsync(x => x.Code == "helpdesk.assignment.edit");
         if (permission is null)
         {
-            permission = new Permission("helpdesk.ticket.assign", "Assign", "helpdesk");
+            permission = new Permission("helpdesk.assignment.edit", "Assign", "helpdesk");
             db.Add(permission);
         }
         db.AddRange(org, site, requester, team, role, new RolePermission(role.Id, permission.Id));

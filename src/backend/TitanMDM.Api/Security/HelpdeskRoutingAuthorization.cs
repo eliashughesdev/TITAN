@@ -29,22 +29,20 @@ public static class HelpdeskRoutingAuthorization
     public static readonly string[]
         ViewPermissions =
         [
-            "helpdesk.routing.view",
-            "helpdesk.routing.manage",
             "helpdesk.automation.view",
-            "helpdesk.automation.manage",
+            "helpdesk.automation.edit",
             "helpdesk.technicians.view",
-            "helpdesk.technicians.manage",
+            "helpdesk.technicians.edit",
             "helpdesk.groups.view",
-            "helpdesk.groups.manage",
-            "helpdesk.admin.access",
+            "helpdesk.groups.edit",
+            "helpdesk.administration.view",
 
             // Compatibilidad operativa / legacy
-            "helpdesk.ticket.details.view",
-            "tickets.view",
-            "helpdesk.view",
-            "helpdesk.manage",
-            "settings.manage"
+            "helpdesk.tickets.view",
+            "helpdesk.tickets.view",
+            "helpdesk.tickets.view",
+            "helpdesk.administration.edit",
+            "settings.general.edit"
         ];
 
     /// <summary>
@@ -54,17 +52,16 @@ public static class HelpdeskRoutingAuthorization
     public static readonly string[]
         ManagePermissions =
         [
-            "helpdesk.routing.manage",
-            "helpdesk.automation.manage",
-            "helpdesk.technicians.manage",
-            "helpdesk.groups.manage",
-            "helpdesk.admin.access",
+            "helpdesk.automation.edit",
+            "helpdesk.technicians.edit",
+            "helpdesk.groups.edit",
+            "helpdesk.administration.view",
 
             // Compatibilidad operativa / legacy
-            "helpdesk.ticket.assign",
-            "tickets.assign",
-            "helpdesk.manage",
-            "settings.manage"
+            "helpdesk.assignment.edit",
+            "helpdesk.assignment.edit",
+            "helpdesk.administration.edit",
+            "settings.general.edit"
         ];
 
     public static bool CanView(

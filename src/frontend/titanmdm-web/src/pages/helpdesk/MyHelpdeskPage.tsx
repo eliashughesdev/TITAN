@@ -268,7 +268,7 @@ export function MyHelpdeskPage() {
     )
     ||
     hasPermission(
-      'tickets.create',
+      'helpdesk.requests.edit',
     )
 
   const canReply =

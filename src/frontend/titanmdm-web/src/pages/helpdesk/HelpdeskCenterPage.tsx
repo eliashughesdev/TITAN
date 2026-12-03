@@ -303,11 +303,11 @@ export function HelpdeskCenterPage() {
     )
     ||
     hasPermission(
-      'helpdesk.manage',
+      'helpdesk.administration.edit',
     )
     ||
     hasPermission(
-      'settings.manage',
+      'settings.general.edit',
     )
 
   const [

@@ -87,6 +87,11 @@ export default function EnrollmentPage() {
           Permissions.androidEnterprise.manage,
         )
 
+      const canDeleteEnterprise =
+        hasPermission(
+          Permissions.androidEnterprise.delete,
+        )
+
       return {
         android: {
           view: canViewAndroid,
@@ -97,7 +102,7 @@ export default function EnrollmentPage() {
             create:
               canManageEnterprise,
             revoke:
-              canManageEnterprise,
+              canDeleteEnterprise,
             connect:
               canManageEnterprise,
           },

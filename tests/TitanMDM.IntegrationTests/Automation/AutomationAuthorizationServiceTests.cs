@@ -76,8 +76,8 @@ public sealed class AutomationAuthorizationServiceTests
                 scenario.UserId,
                 AutomationPermissions.Simulate));
 
-        // Compatibilidad: Manage conserva la capacidad Admin.
-        Assert.True(
+        // Manage ya no concede la capacidad Admin (engine.edit).
+        Assert.False(
             await service.HasPermissionAsync(
                 scenario.OrganizationId,
                 scenario.UserId,

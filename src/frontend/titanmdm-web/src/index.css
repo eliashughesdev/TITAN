@@ -67,3 +67,22 @@ img,
 svg {
   max-width: 100%;
 }
+
+/*
+ * Pantallas táctiles (teléfonos y tablets): iOS amplía la página al
+ * enfocar campos con texto menor a 16 px y deforma el layout. Se fija
+ * el mínimo solo en dispositivos de puntero grueso.
+ */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* Ningún contenido de página debe ensanchar la ventana en móviles. */
+.titan-enterprise-page {
+  min-width: 0;
+  max-width: 100%;
+}

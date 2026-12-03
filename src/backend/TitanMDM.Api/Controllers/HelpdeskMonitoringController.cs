@@ -132,8 +132,8 @@ public sealed class HelpdeskMonitoringController : ControllerBase
     private bool CanView() =>
         User.Claims.Any(claim =>
             claim.Type == "permission" &&
-            (string.Equals(claim.Value, "helpdesk.view", StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(claim.Value, "tickets.view", StringComparison.OrdinalIgnoreCase)));
+            (string.Equals(claim.Value, "helpdesk.tickets.view", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(claim.Value, "helpdesk.tickets.view", StringComparison.OrdinalIgnoreCase)));
 
     private bool TryGetOrganization(out Guid organizationId)
     {

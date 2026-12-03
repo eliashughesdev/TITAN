@@ -83,7 +83,7 @@ public sealed class DeviceCommandHub : Hub
     {
         var identity = GetHumanIdentity();
 
-        if (!HasPermission("devices.view"))
+        if (!HasPermission("devices.inventory.view"))
         {
             throw new HubException("No tienes permiso para consultar comandos.");
         }

@@ -135,7 +135,7 @@ export function HelpdeskAttachmentMount() {
     route.staff
       ? user?.permissions
           ?.includes(
-            'tickets.comment',
+            'helpdesk.replies.edit',
           ) ?? false
       : true
 

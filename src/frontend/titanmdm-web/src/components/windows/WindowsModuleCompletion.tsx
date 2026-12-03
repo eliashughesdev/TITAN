@@ -149,10 +149,10 @@ export function WindowsModuleCompletion({
   const { hasPermission } = useAuth()
 
   const canRead = hasPermission(
-    mode === 'reports' ? 'reports.view' : 'devices.view',
+    mode === 'reports' ? 'reports.general.view' : 'devices.inventory.view',
   )
-  const canExport = hasPermission('reports.export')
-  const canCommand = hasPermission('devices.commands')
+  const canExport = hasPermission('reports.export.view')
+  const canCommand = hasPermission('devices.commands.edit')
 
   const [draft, setDraft] = useState<Filters>(initial)
   const [filters, setFilters] = useState<Filters>(initial)

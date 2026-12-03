@@ -20,7 +20,7 @@ interface Props {
  */
 export function DeviceAliasEditor({ deviceId, alias, onSaved, compact = false }: Props) {
   const { hasPermission } = useAuth()
-  const canEdit = hasPermission('devices.update')
+  const canEdit = hasPermission('devices.inventory.edit')
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState(alias ?? '')
   const [saving, setSaving] = useState(false)

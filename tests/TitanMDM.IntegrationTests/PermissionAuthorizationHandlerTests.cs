@@ -14,7 +14,7 @@ public sealed class PermissionAuthorizationHandlerTests
     {
         var requirement =
             new PermissionRequirement(
-                "devices.view");
+                "devices.inventory.view");
 
         var identity =
             new ClaimsIdentity(
@@ -27,7 +27,7 @@ public sealed class PermissionAuthorizationHandlerTests
 
                     new Claim(
                         "permission",
-                        "devices.view")
+                        "devices.inventory.view")
                 },
                 "Test");
 
@@ -67,7 +67,7 @@ public sealed class PermissionAuthorizationHandlerTests
                 {
                     new Claim(
                         "permission",
-                        "security.view")
+                        "policies.security.view")
                 },
                 "Test");
 
@@ -96,7 +96,7 @@ public sealed class PermissionAuthorizationHandlerTests
     {
         var requirement =
             new PermissionRequirement(
-                "devices.view");
+                "devices.inventory.view");
 
         var identity =
             new ClaimsIdentity(
@@ -104,7 +104,7 @@ public sealed class PermissionAuthorizationHandlerTests
                 {
                     new Claim(
                         "permission",
-                        "devices.view")
+                        "devices.inventory.view")
                 });
 
         var context =
@@ -135,7 +135,7 @@ public sealed class PermissionAuthorizationHandlerTests
                 new[]
                 {
                     "android.enterprise.view",
-                    "workspace.android.view"
+                    "android.workspace.view"
                 });
 
         var identity =
@@ -144,7 +144,7 @@ public sealed class PermissionAuthorizationHandlerTests
                 {
                     new Claim(
                         "permission",
-                        "workspace.android.view")
+                        "android.workspace.view")
                 },
                 "Test");
 
@@ -176,7 +176,7 @@ public sealed class PermissionAuthorizationHandlerTests
                 new[]
                 {
                     "android.enterprise.view",
-                    "workspace.android.view"
+                    "android.workspace.view"
                 });
 
         var identity =
@@ -185,7 +185,7 @@ public sealed class PermissionAuthorizationHandlerTests
                 {
                     new Claim(
                         "permission",
-                        "devices.view")
+                        "devices.inventory.view")
                 },
                 "Test");
 
@@ -215,10 +215,10 @@ public sealed class PermissionAuthorizationHandlerTests
         var attribute =
             new RequireAnyPermissionAttribute(
                 "Android.Enterprise.View",
-                "workspace.android.view");
+                "android.workspace.view");
 
         Assert.Equal(
-            "permission:android.enterprise.view|workspace.android.view",
+            "permission:android.enterprise.view|android.workspace.view",
             attribute.Policy);
     }
 
@@ -232,7 +232,7 @@ public sealed class PermissionAuthorizationHandlerTests
 
         var policy =
             await provider.GetPolicyAsync(
-                "permission:android.enterprise.view|workspace.android.view");
+                "permission:android.enterprise.view|android.workspace.view");
 
         Assert.NotNull(policy);
 
@@ -252,7 +252,7 @@ public sealed class PermissionAuthorizationHandlerTests
             requirement.Permissions);
 
         Assert.Contains(
-            "workspace.android.view",
+            "android.workspace.view",
             requirement.Permissions);
     }
 }

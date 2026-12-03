@@ -20,80 +20,80 @@ public sealed class HelpdeskTicketsController
     // ============================================================
 
     private const string PortalAccess =
-        "helpdesk.portal.access";
+        "helpdesk.portal.view";
 
     private const string AgentAccess =
-        "helpdesk.agent.access";
+        "helpdesk.console.view";
 
     private const string AdminAccess =
-        "helpdesk.admin.access";
+        "helpdesk.administration.view";
 
     private const string RequestCreate =
-        "helpdesk.request.create";
+        "helpdesk.requests.edit";
 
     private const string InboxMyWork =
-        "helpdesk.inbox.my-work";
+        "helpdesk.my-work.view";
 
     private const string InboxUnassigned =
-        "helpdesk.inbox.unassigned";
+        "helpdesk.unassigned.view";
 
     private const string InboxAll =
-        "helpdesk.inbox.all";
+        "helpdesk.all-tickets.view";
 
     private const string KanbanView =
         "helpdesk.kanban.view";
 
     private const string TicketDetails =
-        "helpdesk.ticket.details.view";
+        "helpdesk.tickets.view";
 
     private const string TicketComment =
-        "helpdesk.ticket.comment";
+        "helpdesk.replies.edit";
 
     private const string TicketInternalNote =
-        "helpdesk.ticket.internal-note";
+        "helpdesk.internal-notes.edit";
 
     private const string TicketTake =
-        "helpdesk.ticket.take";
+        "helpdesk.self-assignment.edit";
 
     private const string TicketAssign =
-        "helpdesk.ticket.assign";
+        "helpdesk.assignment.edit";
 
     private const string TicketTransition =
-        "helpdesk.ticket.transition";
+        "helpdesk.status.edit";
 
     private const string TicketResolve =
-        "helpdesk.ticket.resolve";
+        "helpdesk.resolution.edit";
 
     private const string TicketClose =
-        "helpdesk.ticket.close";
+        "helpdesk.closure.edit";
 
     private const string TicketReopen =
-        "helpdesk.ticket.reopen";
+        "helpdesk.reopen.edit";
 
     // ============================================================
     // LEGACY COMPATIBILITY
     // ============================================================
 
     private const string LegacyHelpdeskView =
-        "helpdesk.view";
+        "helpdesk.tickets.view";
 
     private const string LegacyHelpdeskManage =
-        "helpdesk.manage";
+        "helpdesk.administration.edit";
 
     private const string LegacyTicketsView =
-        "tickets.view";
+        "helpdesk.tickets.view";
 
     private const string LegacyTicketsCreate =
-        "tickets.create";
+        "helpdesk.requests.edit";
 
     private const string LegacyTicketsAssign =
-        "tickets.assign";
+        "helpdesk.assignment.edit";
 
     private const string LegacyTicketsComment =
-        "tickets.comment";
+        "helpdesk.replies.edit";
 
     private const string LegacyTicketsClose =
-        "tickets.close";
+        "helpdesk.closure.edit";
 
     private readonly IHelpdeskService
         _helpdeskService;

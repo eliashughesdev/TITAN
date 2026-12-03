@@ -589,7 +589,7 @@ public sealed class HelpdeskSiteCoverageController
                 (
                     string.Equals(
                         claim.Value,
-                        "helpdesk.sites.manage",
+                        "helpdesk.sites.edit",
                         StringComparison.OrdinalIgnoreCase)
 
                     ||
@@ -603,21 +603,21 @@ public sealed class HelpdeskSiteCoverageController
 
                     string.Equals(
                         claim.Value,
-                        "helpdesk.admin.access",
+                        "helpdesk.administration.view",
                         StringComparison.OrdinalIgnoreCase)
 
                     ||
 
                     string.Equals(
                         claim.Value,
-                        "helpdesk.manage",
+                        "helpdesk.administration.edit",
                         StringComparison.OrdinalIgnoreCase)
 
                     ||
 
                     string.Equals(
                         claim.Value,
-                        "settings.manage",
+                        "settings.general.edit",
                         StringComparison.OrdinalIgnoreCase)
                 ));
     }

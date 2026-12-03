@@ -55,6 +55,8 @@ param(
     [string]$PythonExe = "",
     [int]$PonchesPort = 8127,
     [string]$Environment = "Production",
+    [string]$FrontendUrl = "",
+    [string[]]$AllowedOrigins = @(),
     # Servicio del instalador IIS anterior: sus secretos se migran y se deshabilita.
     [string]$LegacyServiceName = "TitanMDM.Api",
     # Opcional: dar acceso SQL (autenticacion integrada) a la cuenta del servicio.
@@ -76,13 +78,54 @@ function Write-Step([string]$Message) {
     Write-Host "`n[TitanMDMService] $Message" -ForegroundColor Cyan
 }
 
+function Format-ScCommandLine([string[]]$Arguments) {
+    # sc.exe lee la linea cruda y exige un espacio despues de "=".
+    # PowerShell parte binPath= y el valor, y vuelve a citar de un modo que sc rechaza (1639).
+    $parts = New-Object System.Collections.Generic.List[string]
+    for ($i = 0; $i -lt $Arguments.Count; $i++) {
+        $token = [string]$Arguments[$i]
+        if ($token -match "=$" -and ($i + 1) -lt $Arguments.Count) {
+            $i++
+            $value = [string]$Arguments[$i]
+            if ($value -match '[\s"]') {
+                $value = '"' + ($value -replace '"', '\"') + '"'
+            }
+            $parts.Add("$token $value")
+        }
+        elseif ($token -match '[\s"]') {
+            $parts.Add('"' + ($token -replace '"', '\"') + '"')
+        }
+        else {
+            $parts.Add($token)
+        }
+    }
+    return ($parts -join " ")
+}
+
 function Invoke-Native {
     param([string]$File, [string[]]$Arguments, [switch]$AllowFailure)
 
     $previous = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try {
-        $output = & $File @Arguments 2>&1 | ForEach-Object { "$_" }
+        if ([IO.Path]::GetFileName($File) -eq "sc.exe") {
+            $startInfo = New-Object System.Diagnostics.ProcessStartInfo
+            $startInfo.FileName = "sc.exe"
+            $startInfo.Arguments = Format-ScCommandLine $Arguments
+            $startInfo.UseShellExecute = $false
+            $startInfo.RedirectStandardOutput = $true
+            $startInfo.RedirectStandardError = $true
+            $startInfo.CreateNoWindow = $true
+            $process = [System.Diagnostics.Process]::Start($startInfo)
+            $stdout = $process.StandardOutput.ReadToEnd()
+            $stderr = $process.StandardError.ReadToEnd()
+            $process.WaitForExit()
+            $global:LASTEXITCODE = $process.ExitCode
+            $output = @($stdout, $stderr) | Where-Object { $_ } | ForEach-Object { $_.TrimEnd() }
+        }
+        else {
+            $output = & $File @Arguments 2>&1 | ForEach-Object { "$_" }
+        }
     }
     finally {
         $ErrorActionPreference = $previous
@@ -436,9 +479,10 @@ else {
 
 Invoke-Native sc.exe @("description", $ServiceName, "TitanMDM - API .NET (MDM, Helpdesk, ITAM, asistentes Titan y Fiorella). Supervisa el servicio Python de Ponches.") | Out-Null
 
-# Recuperacion: reinicio a los 5 s, 15 s y 60 s; el contador se reinicia
-# cada 24 h. failureflag 1: tambien si el proceso sale con codigo de error.
-Invoke-Native sc.exe @("failure", $ServiceName, "reset=", "86400", "actions=", "restart/5000/restart/15000/restart/60000") | Out-Null
+# Recuperacion: reinicio a los 5 s, 15 s y luego cada 30 s; el contador se
+# reinicia cada 24 h. failureflag 1: tambien si el proceso sale con codigo de
+# error.
+Invoke-Native sc.exe @("failure", $ServiceName, "reset=", "86400", "actions=", "restart/5000/restart/15000/restart/30000") | Out-Null
 Invoke-Native sc.exe @("failureflag", $ServiceName, "1") | Out-Null
 
 if ($ServiceAccount -notmatch "^NT SERVICE\\" -and $ServiceAccount -notmatch "^(LocalSystem|NT AUTHORITY\\)") {
@@ -496,6 +540,7 @@ foreach ($source in @($legacyEnvironment, $existingEnvironment)) {
 
 $merged["ASPNETCORE_ENVIRONMENT"] = $Environment
 $merged["DOTNET_ENVIRONMENT"] = $Environment
+$merged["TITAN_WINDOWS_SERVICE_NAME"] = $ServiceName
 $merged["DataProtection__KeyRingPath"] = (Join-Path $dataRoot "DataProtectionKeys")
 $merged["Ponches__BaseUrl"] = "http://127.0.0.1:$PonchesPort"
 # HTTPS solo si el servicio escucha en https://; si no, la redireccion
@@ -507,6 +552,21 @@ $merged["PythonService__DataDirectory"] = (Join-Path $dataRoot "ponches-data")
 foreach ($name in $storage.Keys) { $merged[$name] = $storage[$name] }
 foreach ($name in $secrets.Keys) { $merged[$name] = $secrets[$name] }
 
+if ($FrontendUrl) {
+    $merged["Application__FrontendUrl"] = $FrontendUrl.TrimEnd("/")
+}
+for ($i = 0; $i -lt $AllowedOrigins.Count; $i++) {
+    $merged["Cors__AllowedOrigins__$i"] = $AllowedOrigins[$i].TrimEnd("/")
+}
+
+$publishedSettings = Join-Path $apiTarget "appsettings.Production.json"
+if ((Test-Path $publishedSettings) -and
+    (Select-String -Path $publishedSettings -Pattern "titanmdm\.empresa\.local" -Quiet) -and
+    -not $merged.Contains("Application__FrontendUrl") -and
+    -not $merged.Contains("Cors__AllowedOrigins__0")) {
+    Write-Warning "appsettings.Production.json conserva el dominio de ejemplo. Use -FrontendUrl y -AllowedOrigins o el login sera bloqueado por CORS/HTTPS."
+}
+
 if ($merged["Jwt__SigningKey"].Length -lt 32) {
     throw "Jwt__SigningKey debe tener al menos 32 caracteres."
 }
@@ -514,10 +574,12 @@ if ($merged["Jwt__SigningKey"].Length -lt 32) {
 Set-ItemProperty -Path $serviceKey -Name Environment -Type MultiString `
     -Value @($merged.Keys | ForEach-Object { "$_=$($merged[$_])" })
 
+# SIDs en lugar de nombres: "BUILTIN\Administrators" no existe en Windows en espanol.
 $acl = Get-Acl $serviceKey
 $acl.SetAccessRuleProtection($true, $false)
-foreach ($identity in @("NT AUTHORITY\SYSTEM", "BUILTIN\Administrators")) {
-    $acl.AddAccessRule((New-Object Security.AccessControl.RegistryAccessRule(
+foreach ($sid in @("S-1-5-18", "S-1-5-32-544")) {
+    $identity = New-Object System.Security.Principal.SecurityIdentifier($sid)
+    $acl.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule(
         $identity, "FullControl", "ContainerInherit,ObjectInherit", "None", "Allow")))
 }
 Set-Acl -Path $serviceKey -AclObject $acl
@@ -534,8 +596,16 @@ if ($OpenFirewall -and $Urls -notmatch "127\.0\.0\.1|localhost") {
 # ============================================================
 
 if ($SqlServer) {
+    $databases = @($SqlDatabases | Where-Object { $_ })
+    if ($databases.Count -eq 0 -and $merged["ConnectionStrings__TitanMdmDatabase"] -match "(?i)\bDatabase\s*=\s*([^;]+)") {
+        $databases = @($Matches[1].Trim())
+    }
+    if ($databases.Count -eq 0) {
+        throw "No se pudo determinar la base de datos. Use -SqlDatabases con -SqlServer."
+    }
+
     Write-Step "Concediendo acceso SQL a $ServiceAccount"
-    Grant-SqlAccess -Server $SqlServer -Databases $SqlDatabases -Account $ServiceAccount
+    Grant-SqlAccess -Server $SqlServer -Databases $databases -Account $ServiceAccount
 }
 
 Write-Step "Iniciando $ServiceName"

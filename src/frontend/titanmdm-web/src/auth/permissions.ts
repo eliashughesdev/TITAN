@@ -1,139 +1,142 @@
 /*
  * Catálogo de permisos del frontend TitanMDM.
- * Los valores deben coincidir con TitanMdmSeeder en el backend.
+ * Los valores deben coincidir con PermissionCatalog en el backend
+ * (convencion {modulo}.{recurso}.{accion}, accion = view | edit | delete).
  */
 
 export const Permissions = {
   dashboard: {
-    view: 'dashboard.view',
+    view: 'dashboard.main.view',
     globalView: 'dashboard.global.view',
   },
 
   workspace: {
     windows: {
-      view: 'workspace.windows.view',
+      view: 'devices.workspace.view',
     },
     android: {
-      view: 'workspace.android.view',
+      view: 'android.workspace.view',
     },
     administration: {
-      view: 'workspace.administration.view',
+      view: 'settings.workspace.view',
     },
     helpdesk: {
-      view: 'workspace.helpdesk.view',
+      view: 'helpdesk.workspace.view',
     },
   },
 
   devices: {
-    view: 'devices.view',
-    create: 'devices.create',
-    update: 'devices.update',
-    delete: 'devices.delete',
-    commands: 'devices.commands',
+    view: 'devices.inventory.view',
+    update: 'devices.inventory.edit',
+    delete: 'devices.inventory.delete',
+    commands: 'devices.commands.edit',
   },
 
   enrollment: {
-    view: 'enrollment.view',
-    manage: 'enrollment.manage',
+    view: 'devices.enrollment.view',
+    manage: 'devices.enrollment.edit',
   },
 
   policies: {
-    view: 'policies.view',
-    manage: 'policies.manage',
+    view: 'policies.catalog.view',
+    manage: 'policies.catalog.edit',
   },
 
   applications: {
-    view: 'apps.view',
-    manage: 'apps.manage',
+    view: 'policies.apps.view',
+    manage: 'policies.apps.edit',
   },
 
   compliance: {
-    view: 'compliance.view',
-    manage: 'compliance.manage',
+    view: 'policies.compliance.view',
   },
 
   security: {
-    view: 'security.view',
-    manage: 'security.manage',
+    view: 'policies.security.view',
   },
 
   kiosk: {
-    view: 'kiosk.view',
-    manage: 'kiosk.manage',
+    view: 'android.kiosk.view',
+    manage: 'android.kiosk.edit',
   },
 
   geofencing: {
-    view: 'geofencing.view',
-    manage: 'geofencing.manage',
+    view: 'android.geofencing.view',
+    manage: 'android.geofencing.edit',
+    delete: 'android.geofencing.delete',
   },
 
   androidEnterprise: {
     view: 'android.enterprise.view',
-    manage: 'android.enterprise.manage',
-    actions: 'android.enterprise.actions',
+    manage: 'android.enterprise.edit',
+    delete: 'android.enterprise.delete',
+    actions: 'android.actions.edit',
   },
 
   remote: {
-    view: 'remote.view',
-    manage: 'remote.manage',
-    elevate: 'remote.elevate',
+    view: 'remote.sessions.view',
+    manage: 'remote.sessions.edit',
+    elevate: 'remote.elevation.edit',
   },
 
   reports: {
-    view: 'reports.view',
-    export: 'reports.export',
+    view: 'reports.general.view',
+    export: 'reports.export.view',
   },
 
   users: {
-    view: 'users.view',
-    manage: 'users.manage',
+    view: 'settings.users.view',
+    manage: 'settings.users.edit',
   },
 
   roles: {
-    view: 'roles.view',
-    manage: 'roles.manage',
+    view: 'settings.roles.view',
+    manage: 'settings.roles.edit',
   },
 
   audit: {
-    view: 'audit.view',
+    view: 'settings.audit.view',
   },
 
   helpdesk: {
-    view: 'helpdesk.view',
-    manage: 'helpdesk.manage',
+    view: 'helpdesk.tickets.view',
+    manage: 'helpdesk.administration.edit',
     tickets: {
-      view: 'tickets.view',
-      create: 'tickets.create',
-      assign: 'tickets.assign',
-      comment: 'tickets.comment',
-      close: 'tickets.close',
+      view: 'helpdesk.tickets.view',
+      create: 'helpdesk.requests.edit',
+      assign: 'helpdesk.assignment.edit',
+      comment: 'helpdesk.replies.edit',
+      close: 'helpdesk.closure.edit',
     },
   },
 
   settings: {
-    view: 'settings.view',
-    manage: 'settings.manage',
+    view: 'settings.general.view',
+    manage: 'settings.general.edit',
   },
 
-  /* ITAM: deben coincidir con PermissionCodes.Inventory y TitanMdmSeeder. */
+  /* ITAM: deben coincidir con PermissionCodes.Inventory y PermissionCatalog. */
   inventory: {
-    workspace: 'workspace.inventory.view',
-    view: 'inventory.view',
-    manage: 'inventory.manage',
+    workspace: 'inventory.workspace.view',
+    view: 'inventory.operations.view',
+    manage: 'inventory.operations.edit',
     dashboard: 'inventory.dashboard.view',
     reportsView: 'inventory.reports.view',
-    reportsExport: 'inventory.reports.export',
+    reportsExport: 'inventory.export.view',
     assetsView: 'inventory.assets.view',
-    assetsManage: 'inventory.assets.manage',
+    assetsManage: 'inventory.assets.edit',
+    assetsDelete: 'inventory.assets.delete',
     deliveries: 'inventory.deliveries.view',
     returns: 'inventory.returns.view',
     receptions: 'inventory.receptions.view',
     employees: 'inventory.employees.view',
+    employeesDelete: 'inventory.employees.delete',
     sessions: 'inventory.sessions.view',
     counts: 'inventory.counts.view',
     history: 'inventory.history.view',
     catalogsView: 'inventory.catalogs.view',
-    catalogsManage: 'inventory.catalogs.manage',
+    catalogsManage: 'inventory.catalogs.edit',
+    catalogsDelete: 'inventory.catalogs.delete',
   },
 } as const
 
@@ -153,13 +156,16 @@ export const INVENTORY_ACCESS_PERMISSIONS: readonly string[] = [
   Permissions.inventory.reportsExport,
   Permissions.inventory.assetsView,
   Permissions.inventory.assetsManage,
+  Permissions.inventory.assetsDelete,
   Permissions.inventory.deliveries,
   Permissions.inventory.returns,
   Permissions.inventory.receptions,
   Permissions.inventory.employees,
+  Permissions.inventory.employeesDelete,
   Permissions.inventory.sessions,
   Permissions.inventory.counts,
   Permissions.inventory.history,
   Permissions.inventory.catalogsView,
   Permissions.inventory.catalogsManage,
+  Permissions.inventory.catalogsDelete,
 ]

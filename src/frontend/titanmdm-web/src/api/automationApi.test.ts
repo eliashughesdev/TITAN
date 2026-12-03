@@ -55,7 +55,7 @@ describe('automationApi enterprise contracts', () => {
       {
         toolCode: 'RunAssistantTool',
         owner: 'Titan Assistant / Fiorella',
-        requiredPermission: 'automation.admin',
+        requiredPermission: 'automation.engine.edit',
         writeEnabled: false,
         requiresApproval: true,
         notes: 'Disabled until AUT-2.',

@@ -62,32 +62,32 @@ export const globalNavigation: WorkspaceNavigationItem[] = [
 ]
 
 const windowsNavigation: WorkspaceNavigationItem[] = [
-  item('Dashboard', '/dashboard?workspace=windows', Gauge, 'dashboard.view'),
-  item('Dispositivos', '/devices?platform=Windows&workspace=windows', MonitorSmartphone, 'devices.view'),
-  item('Grupos y Flota', '/groups?workspace=windows', Network, 'devices.view'),
-  item('Inscripción', '/enrollment?workspace=windows', Smartphone, 'enrollment.view'),
-  item('Políticas', '/policies?workspace=windows', ClipboardCheck, 'policies.view'),
-  item('Seguridad', '/security?workspace=windows', ShieldCheck, 'security.view'),
-  item('Cumplimiento', '/compliance?workspace=windows', ShieldCheck, 'compliance.view'),
-  item('Automatización', '/automation?workspace=windows', Workflow, 'devices.commands'),
-  item('Soporte remoto', '/remote?workspace=windows', RadioTower, 'remote.view'),
-  item('Reportes', '/reports?workspace=windows', FileBarChart, 'reports.view'),
+  item('Dashboard', '/dashboard?workspace=windows', Gauge, 'dashboard.main.view'),
+  item('Dispositivos', '/devices?platform=Windows&workspace=windows', MonitorSmartphone, 'devices.inventory.view'),
+  item('Grupos y Flota', '/groups?workspace=windows', Network, 'devices.inventory.view'),
+  item('Inscripción', '/enrollment?workspace=windows', Smartphone, 'devices.enrollment.view'),
+  item('Políticas', '/policies?workspace=windows', ClipboardCheck, 'policies.catalog.view'),
+  item('Seguridad', '/security?workspace=windows', ShieldCheck, 'policies.security.view'),
+  item('Cumplimiento', '/compliance?workspace=windows', ShieldCheck, 'policies.compliance.view'),
+  item('Automatización', '/automation?workspace=windows', Workflow, 'devices.commands.edit'),
+  item('Soporte remoto', '/remote?workspace=windows', RadioTower, 'remote.sessions.view'),
+  item('Reportes', '/reports?workspace=windows', FileBarChart, 'reports.general.view'),
 ]
 
 const androidNavigation: WorkspaceNavigationItem[] = [
-  item('Dashboard', '/dashboard?workspace=android', Gauge, 'dashboard.view'),
-  item('Dispositivos', '/devices?platform=Android&workspace=android', Smartphone, 'devices.view'),
-  item('Inscripción', '/enrollment?workspace=android', Smartphone, 'enrollment.view'),
-  item('Políticas', '/policies?workspace=android', ClipboardCheck, 'policies.view'),
-  item('Aplicaciones', '/apps?workspace=android', AppWindow, 'apps.view'),
-  item('Seguridad', '/security?workspace=android', ShieldCheck, 'security.view'),
-  item('Cumplimiento', '/compliance?workspace=android', ShieldCheck, 'compliance.view'),
-  item('Kiosk', '/kiosk?workspace=android', PackageOpen, 'kiosk.view'),
+  item('Dashboard', '/dashboard?workspace=android', Gauge, 'dashboard.main.view'),
+  item('Dispositivos', '/devices?platform=Android&workspace=android', Smartphone, 'devices.inventory.view'),
+  item('Inscripción', '/enrollment?workspace=android', Smartphone, 'devices.enrollment.view'),
+  item('Políticas', '/policies?workspace=android', ClipboardCheck, 'policies.catalog.view'),
+  item('Aplicaciones', '/apps?workspace=android', AppWindow, 'policies.apps.view'),
+  item('Seguridad', '/security?workspace=android', ShieldCheck, 'policies.security.view'),
+  item('Cumplimiento', '/compliance?workspace=android', ShieldCheck, 'policies.compliance.view'),
+  item('Kiosk', '/kiosk?workspace=android', PackageOpen, 'android.kiosk.view'),
   item('Titan Launcher', '/android/titan-launcher', LayoutGrid, 'android.enterprise.view'),
   item('Centro de Control', '/android/control-center?workspace=android', Smartphone, 'android.enterprise.view'),
-  item('Geofencing', '/geofencing?workspace=android', MapPinned, 'geofencing.view'),
-  item('Mapa de Flota', '/fleet-map?workspace=android', Map, 'geofencing.view'),
-  item('Reportes', '/reports?workspace=android', FileBarChart, 'reports.view'),
+  item('Geofencing', '/geofencing?workspace=android', MapPinned, 'android.geofencing.view'),
+  item('Mapa de Flota', '/fleet-map?workspace=android', Map, 'android.geofencing.view'),
+  item('Reportes', '/reports?workspace=android', FileBarChart, 'reports.general.view'),
 ]
 
 const administrationNavigation:
@@ -103,35 +103,35 @@ const administrationNavigation:
       'Usuarios',
       '/users?workspace=administration',
       Users,
-      'users.view',
+      'settings.users.view',
     ),
 
     item(
       'Roles y permisos',
       '/roles?workspace=administration',
       UserCog,
-      'roles.view',
+      'settings.roles.view',
     ),
 
     item(
       'Localidades',
       '/sites?workspace=administration',
       Building2,
-      'sites.view',
+      'settings.sites.view',
     ),
 
     item(
       'Auditoría',
       '/audit?workspace=administration',
       ScrollText,
-      'audit.view',
+      'settings.audit.view',
     ),
 
     item(
       'Configuración',
       '/settings?workspace=administration',
       Settings,
-      'settings.view',
+      'settings.general.view',
     ),
   ]
 
@@ -140,25 +140,25 @@ const helpDeskNavigation: WorkspaceNavigationItem[] = [
     'Operación de la mesa',
     '/helpdesk/operations?workspace=helpdesk',
     Users,
-    'helpdesk.manage',
+    'helpdesk.administration.edit',
   ),
   item(
     'Inbox',
     '/helpdesk?workspace=helpdesk',
     Inbox,
-    'tickets.view',
+    'helpdesk.tickets.view',
   ),
   item(
     'Entra ID',
     '/helpdesk/entra?workspace=helpdesk',
     CloudCog,
-    'helpdesk.manage',
+    'helpdesk.administration.edit',
   ),
   item(
     'Especialidades',
     '/helpdesk/especialidades?workspace=helpdesk',
     Users,
-    'helpdesk.manage',
+    'helpdesk.administration.edit',
   ),
 ]
 
@@ -179,13 +179,13 @@ const navigationByWorkspace:
       item('Recepciones', '/inventory?section=receptions', Inbox, 'inventory.receptions.view'),
       item('Mantenimientos', '/inventory?section=maintenance', Wrench, 'inventory.assets.view'),
       item('Inventario Físico', '/inventory?section=physical', ScanLine, 'inventory.sessions.view'),
-      item('Departamentos', '/inventory?section=departments', Building2, 'inventory.view'),
-      item('Sucursales', '/inventory?section=branches', Building2, 'inventory.view'),
-      item('Ubicaciones', '/inventory?section=locations', MapPin, 'inventory.view'),
-      item('Fabricantes', '/inventory?section=manufacturers', Factory, 'inventory.view'),
-      item('Modelos', '/inventory?section=models', Boxes, 'inventory.view'),
-      item('Categorías', '/inventory?section=categories', Tags, 'inventory.view'),
-      item('Proveedores', '/inventory?section=suppliers', Factory, 'inventory.view'),
+      item('Departamentos', '/inventory?section=departments', Building2, 'inventory.operations.view'),
+      item('Sucursales', '/inventory?section=branches', Building2, 'inventory.operations.view'),
+      item('Ubicaciones', '/inventory?section=locations', MapPin, 'inventory.operations.view'),
+      item('Fabricantes', '/inventory?section=manufacturers', Factory, 'inventory.operations.view'),
+      item('Modelos', '/inventory?section=models', Boxes, 'inventory.operations.view'),
+      item('Categorías', '/inventory?section=categories', Tags, 'inventory.operations.view'),
+      item('Proveedores', '/inventory?section=suppliers', Factory, 'inventory.operations.view'),
     ],
   }
 

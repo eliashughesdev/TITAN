@@ -30,21 +30,21 @@ public static class HelpdeskTechnicianEligibility
     public static readonly string[]
         RoutingPermissions =
         [
-            "helpdesk.agent.access",
-            "helpdesk.ticket.details.view",
-            "helpdesk.ticket.comment",
-            "helpdesk.ticket.take",
-            "helpdesk.ticket.assign",
-            "helpdesk.ticket.transition",
-            "helpdesk.ticket.resolve",
-            "helpdesk.ticket.close",
+            "helpdesk.console.view",
+            "helpdesk.tickets.view",
+            "helpdesk.replies.edit",
+            "helpdesk.self-assignment.edit",
+            "helpdesk.assignment.edit",
+            "helpdesk.status.edit",
+            "helpdesk.resolution.edit",
+            "helpdesk.closure.edit",
 
             // Compatibilidad legacy
-            "tickets.comment",
-            "tickets.assign",
-            "tickets.close",
-            "helpdesk.view",
-            "helpdesk.manage"
+            "helpdesk.replies.edit",
+            "helpdesk.assignment.edit",
+            "helpdesk.closure.edit",
+            "helpdesk.tickets.view",
+            "helpdesk.administration.edit"
         ];
 
     /// <summary>

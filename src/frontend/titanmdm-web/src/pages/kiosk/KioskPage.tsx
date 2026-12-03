@@ -76,8 +76,8 @@ export function KioskPage() {
   const requestId = useRef(0)
 
   const canManage = platform === 'Android'
-    ? hasPermission('android.enterprise.manage') && hasPermission('policies.manage')
-    : hasPermission('kiosk.manage') && hasPermission('policies.manage')
+    ? hasPermission('android.enterprise.edit') && hasPermission('policies.catalog.edit')
+    : hasPermission('android.kiosk.edit') && hasPermission('policies.catalog.edit')
 
   const load = useCallback(async () => {
     const currentRequest = ++requestId.current

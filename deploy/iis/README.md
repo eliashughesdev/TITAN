@@ -141,3 +141,66 @@ robocopy C:\inetpub\TitanMDM\backup\<fecha>\api C:\inetpub\TitanMDM\api /MIR
 robocopy C:\inetpub\TitanMDM\backup\<fecha>\web C:\inetpub\TitanMDM\web /MIR
 Start-Service TitanMDMService
 ```
+
+### Rollback de permisos (RBAC)
+
+La sincronización del catálogo de permisos no borra datos: desactiva los códigos heredados y copia sus asignaciones a `ArchivedRolePermissions`. Para volver al modelo anterior (con el servicio **detenido** y la versión previa del API):
+
+```powershell
+sqlcmd -S "$env:COMPUTERNAME\SQLEXPRESS" -E -d TitanMDM -i db\rollback_permission_catalog.sql
+```
+
+## Servidor actual de trabajo (`172.21.20.14`)
+
+Sin IIS, el frontend se sirve en `:3020` (`vite preview` de `dist\`, servicio `TitanMDMWeb`) y reenvía `/api` y `/hubs` (WebSockets) al API en `:8020`. El navegador solo habla con su mismo origen, así que el bundle no contiene IPs. Actualización sincronizada de ambos lados (como Administrador):
+
+```powershell
+.\deploy\Update-TitanMDM.ps1                              # 172.21.20.14
+.\deploy\Update-TitanMDM.ps1 -PublicHost 192.168.2.200    # migración final
+```
+
+El script respalda la base (`COPY_ONLY`, verificado), compila el frontend, actualiza `TitanMDMService` con CORS restringido a `http://<host>:3020` y a la URL limpia, reinicia el frontend y verifica `/api/health/ready` directo y vía proxy. El destino del proxy de Vite se cambia con `TITAN_API_TARGET` (por defecto `http://127.0.0.1:8020`).
+
+## URL limpia HTTPS (`https://titanmdm.local`) con CA interna
+
+Un solo comando (PowerShell como Administrador) crea la CA raíz interna, el certificado del sitio (SAN `DNS:titanmdm.local`, `IP:172.21.20.14`), el sitio IIS `TitanMDM-Https` (80 → 443, `/api` y `/hubs` con WebSockets hacia `:8020`, resto hacia `:3020`), la regla de firewall, la entrada del archivo `hosts` local y la guía de instalación del certificado:
+
+```powershell
+.\deploy\Setup-TitanMDM-Https.ps1                 # solo HTTPS
+.\deploy\Update-TitanMDM.ps1 -SetupHttps          # actualización completa + HTTPS
+```
+
+Requiere IIS con **URL Rewrite 2.1** y **ARR 3.0** (ya presentes en `172.21.20.14`). La clave privada de la CA queda **no exportable** en el servidor; solo se publica la parte pública `TitanMDM-RootCA.cer`. El certificado del sitio dura 397 días (límite de iOS/Chrome); volver a ejecutar el script lo renueva cuando faltan menos de 30 días.
+
+**DNS para el resto de la red** (servidor DNS interno / controlador de dominio):
+
+| Etapa | Registro A |
+|-------|------------|
+| Ahora | `titanmdm.local → 172.21.20.14` |
+| Migración final | `titanmdm.local → 192.168.2.200` |
+
+```powershell
+Add-DnsServerResourceRecordA -ZoneName "<zona>" -Name "titanmdm" -IPv4Address 172.21.20.14
+```
+
+Sin DNS, cada equipo puede agregar `172.21.20.14 titanmdm.local` a su archivo `hosts`. En la migración final:
+
+```powershell
+.\deploy\Update-TitanMDM.ps1 -PublicHost 192.168.2.200 -SetupHttps
+```
+
+La CA se reutiliza (los dispositivos no tienen que volver a instalarla); solo se emite un certificado nuevo con la IP nueva.
+
+**Certificado en cada dispositivo:** `http://titanmdm.local/certificado.html` (también desde el menú de usuario → *Certificado e instalar app*). La página ofrece la descarga de `TitanMDM-RootCA.cer`, su huella SHA-256 y los pasos para Windows, Android, iOS/iPadOS y macOS. En equipos del dominio conviene distribuirla por GPO (*Entidades de certificación raíz de confianza*).
+
+## PWA (aplicación instalable)
+
+El build incluye `manifest.webmanifest`, íconos (`/icons`, normales y *maskable*) y `sw.js`. El Service Worker nunca intercepta `/api`, `/hubs`, peticiones con `Authorization` ni métodos distintos de GET; solo guarda en caché el shell y los assets con hash. `web.config` desactiva la caché de `sw.js` y del manifest para que cada despliegue llegue a los equipos instalados.
+
+> **Requisito de los navegadores:** el Service Worker y el botón *Instalar* solo existen en contextos seguros (**HTTPS** o `localhost`). Sobre `http://172.21.20.14:3020` la aplicación funciona y es responsive, pero Chrome/Edge no ofrecen instalarla (iOS sí permite *Agregar a pantalla de inicio*). Para instalarla en todos los equipos publique por IIS con un certificado de la CA interna:
+>
+> ```powershell
+> .\deploy\Deploy-To-IIS.ps1 -Install -HostName titanmdm.local -CertificateThumbprint <huella>
+> ```
+>
+> Los equipos deben confiar en la CA interna (GPO). Cuando el navegador ofrece la instalación aparece el botón de descarga en la barra superior de TitanMDM.

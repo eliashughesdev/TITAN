@@ -100,7 +100,7 @@ public sealed class PonchesController : ControllerBase
 
             cancellationToken,
 
-            "workspace.ponches.view");
+            "ponches.workspace.view");
     }
 
     [HttpPost("fiorella/chat")]
@@ -122,7 +122,7 @@ public sealed class PonchesController : ControllerBase
 
             cancellationToken,
 
-            "ponches.fiorella.use");
+            "ai.fiorella.view");
     }
 
     // ============================================================
@@ -601,7 +601,7 @@ public sealed class PonchesController : ControllerBase
 
         var manage =
             HasPermission(
-                "ponches.manage");
+                "ponches.administration.edit");
 
         var operations =
             PonchesAccess.Operations(
@@ -748,11 +748,11 @@ public sealed class PonchesController : ControllerBase
          * directamente relojes fÃ­sicos.
          */
         if (!HasPermission(
-                "ponches.manage") &&
+                "ponches.administration.edit") &&
             RequiresCollaboratorSyncPermission(
                 route) &&
             !HasPermission(
-                "ponches.collaborators.sync"))
+                "ponches.biometric-sync.edit"))
         {
             return Forbid();
         }
@@ -792,7 +792,7 @@ public sealed class PonchesController : ControllerBase
 
         var manage =
             HasPermission(
-                "ponches.manage");
+                "ponches.administration.edit");
 
         var operations =
             PonchesAccess.Operations(
@@ -996,11 +996,11 @@ public sealed class PonchesController : ControllerBase
     {
         var manage =
             HasPermission(
-                "ponches.manage");
+                "ponches.administration.edit");
 
         if (!manage &&
             !HasPermission(
-                "workspace.ponches.view"))
+                "ponches.workspace.view"))
         {
             return Forbid();
         }
@@ -1275,7 +1275,7 @@ public static class PonchesAccess
                     "attendance.read"
                 ],
 
-                ["ponches.remote.create"] =
+                ["ponches.remote-punch.edit"] =
                 [
                     "remote_punch",
                     "devices.read",
@@ -1288,7 +1288,7 @@ public static class PonchesAccess
                     "zk.read"
                 ],
 
-                ["ponches.devices.manage"] =
+                ["ponches.devices.edit"] =
                 [
                     "devices.read",
                     "devices.write",
@@ -1308,7 +1308,7 @@ public static class PonchesAccess
                     "schedules.read"
                 ],
 
-                ["ponches.collaborators.manage"] =
+                ["ponches.collaborators.edit"] =
                 [
                     "collaborators.read",
                     "collaborators.write",
@@ -1316,7 +1316,7 @@ public static class PonchesAccess
                     "schedules.read"
                 ],
 
-                ["ponches.collaborators.sync"] =
+                ["ponches.biometric-sync.edit"] =
                 [
                     "collaborators.read",
                     "collaborators.sync",
@@ -1333,7 +1333,7 @@ public static class PonchesAccess
                     "schedules.read"
                 ],
 
-                ["ponches.schedules.manage"] =
+                ["ponches.schedules.edit"] =
                 [
                     "schedules.read",
                     "schedules.write"
@@ -1346,7 +1346,7 @@ public static class PonchesAccess
                     "zk.read"
                 ],
 
-                ["ponches.inventory.manage"] =
+                ["ponches.inventory.edit"] =
                 [
                     "inventory.read",
                     "inventory.write",
@@ -1355,7 +1355,7 @@ public static class PonchesAccess
                     "zk.read"
                 ],
 
-                ["ponches.bulk.execute"] =
+                ["ponches.bulk.edit"] =
                 [
                     "bulk.execute",
                     "devices.read",
@@ -1379,7 +1379,7 @@ public static class PonchesAccess
                     "schedules.read"
                 ],
 
-                ["ponches.export"] =
+                ["ponches.export.view"] =
                 [
                     "exports.read",
                     "reports.export",
@@ -1391,7 +1391,7 @@ public static class PonchesAccess
                     "sync.read"
                 ],
 
-                ["ponches.sync.run"] =
+                ["ponches.sync.edit"] =
                 [
                     "sync.read",
                     "sync.run"
@@ -1402,7 +1402,7 @@ public static class PonchesAccess
                     "settings.read"
                 ],
 
-                ["ponches.settings.manage"] =
+                ["ponches.settings.edit"] =
                 [
                     "settings.read",
                     "settings.write"
@@ -1427,7 +1427,7 @@ public static class PonchesAccess
                         pair.Value);
 
         if (granted.Contains(
-                "ponches.manage"))
+                "ponches.administration.edit"))
         {
             values =
                 Map.Values
@@ -1502,7 +1502,7 @@ public static class PonchesAccess
             [
                 read
                     ? "ponches.settings.view"
-                    : "ponches.settings.manage"
+                    : "ponches.settings.edit"
             ];
         }
 
@@ -1545,7 +1545,7 @@ public static class PonchesAccess
             [
                 read
                     ? "ponches.schedules.view"
-                    : "ponches.schedules.manage"
+                    : "ponches.schedules.edit"
             ];
         }
 
@@ -1561,7 +1561,7 @@ public static class PonchesAccess
             {
                 return
                 [
-                    "ponches.export"
+                    "ponches.export.view"
                 ];
             }
 
@@ -1570,7 +1570,7 @@ public static class PonchesAccess
             {
                 return
                 [
-                    "ponches.export",
+                    "ponches.export.view",
                     "ponches.reports.view",
                     "ponches.advanced-reports.view"
                 ];
@@ -1595,7 +1595,7 @@ public static class PonchesAccess
                 [
                     read
                         ? "ponches.inventory.view"
-                        : "ponches.inventory.manage"
+                        : "ponches.inventory.edit"
                 ];
             }
 
@@ -1606,7 +1606,7 @@ public static class PonchesAccess
                 [
                     read
                         ? "ponches.schedules.view"
-                        : "ponches.schedules.manage"
+                        : "ponches.schedules.edit"
                 ];
             }
 
@@ -1617,7 +1617,7 @@ public static class PonchesAccess
                 return
                 [
                     "ponches.sync.view",
-                    "ponches.sync.run"
+                    "ponches.sync.edit"
                 ];
             }
 
@@ -1629,7 +1629,7 @@ public static class PonchesAccess
             {
                 return
                 [
-                    "ponches.sync.run"
+                    "ponches.sync.edit"
                 ];
             }
 
@@ -1640,7 +1640,7 @@ public static class PonchesAccess
             {
                 return
                 [
-                    "ponches.remote.create"
+                    "ponches.remote-punch.edit"
                 ];
             }
 
@@ -1657,11 +1657,11 @@ public static class PonchesAccess
                     ?
                     [
                         "ponches.collaborators.view",
-                        "ponches.collaborators.sync"
+                        "ponches.biometric-sync.edit"
                     ]
                     :
                     [
-                        "ponches.collaborators.sync"
+                        "ponches.biometric-sync.edit"
                     ];
             }
 
@@ -1671,7 +1671,7 @@ public static class PonchesAccess
             {
                 return
                 [
-                    "ponches.collaborators.sync"
+                    "ponches.biometric-sync.edit"
                 ];
             }
 
@@ -1683,7 +1683,7 @@ public static class PonchesAccess
                 [
                     read
                         ? "ponches.collaborators.view"
-                        : "ponches.collaborators.manage"
+                        : "ponches.collaborators.edit"
                 ];
             }
 
@@ -1692,7 +1692,7 @@ public static class PonchesAccess
             {
                 return
                 [
-                    "ponches.bulk.execute"
+                    "ponches.bulk.edit"
                 ];
             }
 
@@ -1708,16 +1708,16 @@ public static class PonchesAccess
                 return
                 [
                     "ponches.devices.view",
-                    "ponches.devices.manage",
+                    "ponches.devices.edit",
 
                     "ponches.inventory.view",
-                    "ponches.inventory.manage",
+                    "ponches.inventory.edit",
 
                     "ponches.collaborators.view",
-                    "ponches.collaborators.manage",
-                    "ponches.collaborators.sync",
+                    "ponches.collaborators.edit",
+                    "ponches.biometric-sync.edit",
 
-                    "ponches.bulk.execute"
+                    "ponches.bulk.edit"
                 ];
             }
 
@@ -1726,8 +1726,8 @@ public static class PonchesAccess
             {
                 return
                 [
-                    "ponches.devices.manage",
-                    "ponches.inventory.manage"
+                    "ponches.devices.edit",
+                    "ponches.inventory.edit"
                 ];
             }
 
@@ -1759,7 +1759,7 @@ public static class PonchesAccess
                 return
                 [
                     "ponches.records.view",
-                    "ponches.export",
+                    "ponches.export.view",
                     "ponches.reports.view",
                     "ponches.advanced-reports.view"
                 ];
@@ -1828,7 +1828,7 @@ public static class PonchesAccess
             {
                 return
                 [
-                    "ponches.bulk.execute"
+                    "ponches.bulk.edit"
                 ];
             }
 
@@ -1837,11 +1837,11 @@ public static class PonchesAccess
                 [
                     "ponches.inventory.view",
                     "ponches.devices.view",
-                    "ponches.collaborators.sync"
+                    "ponches.biometric-sync.edit"
                 ]
                 :
                 [
-                    "ponches.collaborators.sync"
+                    "ponches.biometric-sync.edit"
                 ];
         }
 
@@ -1862,7 +1862,7 @@ public static class PonchesAccess
             {
                 return
                 [
-                    "ponches.collaborators.sync"
+                    "ponches.biometric-sync.edit"
                 ];
             }
 
@@ -1870,7 +1870,7 @@ public static class PonchesAccess
             [
                 read
                     ? "ponches.collaborators.view"
-                    : "ponches.collaborators.manage"
+                    : "ponches.collaborators.edit"
             ];
         }
 

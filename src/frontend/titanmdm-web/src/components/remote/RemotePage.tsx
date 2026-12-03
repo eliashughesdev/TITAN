@@ -160,7 +160,7 @@ export function RemotePage() {
 
   const autoJoinedSessionRef = useRef('')
   const canManage =
-    user?.permissions?.includes('remote.manage') ?? false
+    user?.permissions?.includes('remote.sessions.edit') ?? false
 
   // ==========================================================
   // REFS

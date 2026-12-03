@@ -28,8 +28,84 @@ public sealed class DatabaseBootstrapper
     public async Task BootstrapAsync(
         CancellationToken cancellationToken = default)
     {
+        var maxAttempts =
+            Math.Max(
+                1,
+                _options.StartupMaxRetryCount);
+
+        var initialDelay =
+            TimeSpan.FromSeconds(
+                Math.Max(
+                    1,
+                    _options.StartupInitialRetryDelaySeconds));
+
+        var maxDelay =
+            TimeSpan.FromSeconds(
+                Math.Max(
+                    _options.StartupInitialRetryDelaySeconds,
+                    _options.StartupMaxRetryDelaySeconds));
+
+        var delay =
+            initialDelay;
+
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await BootstrapOnceAsync(
+                    attempt,
+                    maxAttempts,
+                    cancellationToken);
+
+                return;
+            }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+                when (attempt < maxAttempts)
+            {
+                _logger.LogWarning(
+                    exception,
+                    "TitanMDM database bootstrap attempt {Attempt}/{MaxAttempts} failed. " +
+                    "Retrying in {DelaySeconds} s.",
+                    attempt,
+                    maxAttempts,
+                    (int)delay.TotalSeconds);
+
+                await Task.Delay(
+                    delay,
+                    cancellationToken);
+
+                delay =
+                    TimeSpan.FromTicks(
+                        Math.Min(
+                            maxDelay.Ticks,
+                            delay.Ticks * 2));
+            }
+            catch (Exception exception)
+            {
+                _logger.LogCritical(
+                    exception,
+                    "TitanMDM database bootstrap failed after {MaxAttempts} attempt(s).",
+                    maxAttempts);
+
+                throw;
+            }
+        }
+    }
+
+    private async Task BootstrapOnceAsync(
+        int attempt,
+        int maxAttempts,
+        CancellationToken cancellationToken)
+    {
         _logger.LogInformation(
-            "Starting TitanMDM database bootstrap.");
+            "Starting TitanMDM database bootstrap (attempt {Attempt}/{MaxAttempts}).",
+            attempt,
+            maxAttempts);
 
         await ValidateDatabaseConnectivityAsync(
             cancellationToken);

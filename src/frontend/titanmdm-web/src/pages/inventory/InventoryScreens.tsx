@@ -318,7 +318,7 @@ function assetToForm(asset: Asset): AssetFormState {
 }
 
 function AssetsScreen({ action }: { action?: string }) {
-  const { canManageAssets } = useInventoryAccess()
+  const { canManageAssets, canDeleteAssets } = useInventoryAccess()
   const [statusFilter, setStatusFilter] = useState('')
   const [warrantyFilter, setWarrantyFilter] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
@@ -423,7 +423,7 @@ function AssetsScreen({ action }: { action?: string }) {
             {canManageAssets && <button type="button" className="inventory-btn inventory-btn--small" onClick={() => { setEditing(asset); setShowForm(true) }}>Editar</button>}
             {canManageAssets && <button type="button" className="inventory-btn inventory-btn--small" onClick={() => linkDevice(asset)}>Vincular</button>}
             <button type="button" className="inventory-btn inventory-btn--small" onClick={() => setQrAsset(asset)}>QR</button>
-            <button type="button" className="inventory-btn inventory-btn--small inventory-btn--danger" onClick={() => remove(asset)}>Baja</button>
+            {canDeleteAssets && <button type="button" className="inventory-btn inventory-btn--small inventory-btn--danger" onClick={() => remove(asset)}>Baja</button>}
           </div>
         )
       },
@@ -604,7 +604,7 @@ export function AssetForm({
 // ============================================================
 
 function EmployeesScreen() {
-  const { canManageAssets } = useInventoryAccess()
+  const { canManageAssets, canDeleteEmployees } = useInventoryAccess()
   const employees = useAsync(() => itamApi.employees({ pageSize: 500, includeInactive: true }), [])
   const catalogs = useAsync(() => itamApi.catalogs(), [])
   const [showForm, setShowForm] = useState(false)
@@ -659,11 +659,11 @@ function EmployeesScreen() {
               label: 'Acciones',
               render: row => {
                 const employee = row as unknown as Employee
-                if (!canManageAssets) return <span className="inventory-muted">—</span>
+                if (!canManageAssets && !canDeleteEmployees) return <span className="inventory-muted">—</span>
                 return (
                   <div className="inventory-row-actions">
-                    <button type="button" className="inventory-btn inventory-btn--small" onClick={() => { setEditing(employee); setShowForm(true) }}>Editar</button>
-                    <button type="button" className="inventory-btn inventory-btn--small inventory-btn--danger" onClick={() => remove(employee)}>Desactivar</button>
+                    {canManageAssets && <button type="button" className="inventory-btn inventory-btn--small" onClick={() => { setEditing(employee); setShowForm(true) }}>Editar</button>}
+                    {canDeleteEmployees && <button type="button" className="inventory-btn inventory-btn--small inventory-btn--danger" onClick={() => remove(employee)}>Desactivar</button>}
                   </div>
                 )
               },
@@ -2174,7 +2174,7 @@ const apiErrorMessage = (error: unknown) => {
 }
 
 function CatalogScreen({ section }: { section: string }) {
-  const { canManageCatalogs } = useInventoryAccess()
+  const { canManageCatalogs, canDeleteCatalogs } = useInventoryAccess()
   const catalogs = useAsync(() => itamApi.catalogs(), [])
   const [editing, setEditing] = useState<CatalogItem | 'new' | null>(null)
   const [notice, setNotice] = useState('')
@@ -2211,7 +2211,7 @@ function CatalogScreen({ section }: { section: string }) {
     }
   }
 
-  const columns: InventoryColumn[] = canManageCatalogs
+  const columns: InventoryColumn[] = canManageCatalogs || canDeleteCatalogs
     ? [
         ...config.columns,
         {
@@ -2221,8 +2221,8 @@ function CatalogScreen({ section }: { section: string }) {
             const item = row as unknown as CatalogItem
             return (
               <div className="inventory-row-actions">
-                <button type="button" className="inventory-btn inventory-btn--small" onClick={() => setEditing(item)}>Editar</button>
-                <button type="button" className="inventory-btn inventory-btn--small inventory-btn--danger" onClick={() => void remove(item)}>Eliminar</button>
+                {canManageCatalogs && <button type="button" className="inventory-btn inventory-btn--small" onClick={() => setEditing(item)}>Editar</button>}
+                {canDeleteCatalogs && <button type="button" className="inventory-btn inventory-btn--small inventory-btn--danger" onClick={() => void remove(item)}>Eliminar</button>}
               </div>
             )
           },

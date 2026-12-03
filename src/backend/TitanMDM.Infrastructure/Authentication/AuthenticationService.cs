@@ -1,3 +1,4 @@
+using TitanMDM.Application.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -320,9 +321,13 @@ public sealed class AuthenticationService
             .Distinct()
             .ToArrayAsync(cancellationToken);
 
+        // SuperAdmin (cualquier variante del nombre) recibe el catálogo
+        // completo; el resto, sus permisos traducidos al catálogo canónico.
         return new AuthorizationData(
             roles,
-            permissions);
+            PermissionCatalog.EffectivePermissions(
+                roles,
+                permissions));
     }
 
     private static AuthenticatedUserDto MapUser(

@@ -1,53 +1,47 @@
 export const helpdeskPermissions = {
-  portalAccess: 'helpdesk.portal.access',
+  portalAccess: 'helpdesk.portal.view',
 
-  agentAccess: 'helpdesk.agent.access',
+  agentAccess: 'helpdesk.console.view',
 
-  adminAccess: 'helpdesk.admin.access',
+  adminAccess: 'helpdesk.administration.view',
 
-  requestCreate: 'helpdesk.request.create',
+  requestCreate: 'helpdesk.requests.edit',
 
-  requestOwnView: 'helpdesk.request.own.view',
+  requestOwnView: 'helpdesk.requests.view',
 
-  requestOwnComment: 'helpdesk.request.own.comment',
+  requestOwnComment: 'helpdesk.requests.edit',
 
-  requestOwnReopen: 'helpdesk.request.own.reopen',
+  requestOwnReopen: 'helpdesk.requests.edit',
 
-  requestOwnConfirm: 'helpdesk.request.own.confirm',
+  inboxMyWork: 'helpdesk.my-work.view',
 
-  inboxMyWork: 'helpdesk.inbox.my-work',
+  inboxUnassigned: 'helpdesk.unassigned.view',
 
-  inboxUnassigned: 'helpdesk.inbox.unassigned',
-
-  inboxAll: 'helpdesk.inbox.all',
-
-  inboxEscalated: 'helpdesk.inbox.escalated',
+  inboxAll: 'helpdesk.all-tickets.view',
 
   kanbanView: 'helpdesk.kanban.view',
 
-  ticketDetails: 'helpdesk.ticket.details.view',
+  ticketDetails: 'helpdesk.tickets.view',
 
-  ticketComment: 'helpdesk.ticket.comment',
+  ticketComment: 'helpdesk.replies.edit',
 
-  ticketInternalNote: 'helpdesk.ticket.internal-note',
+  ticketInternalNote: 'helpdesk.internal-notes.edit',
 
-  ticketTake: 'helpdesk.ticket.take',
+  ticketTake: 'helpdesk.self-assignment.edit',
 
-  ticketAssign: 'helpdesk.ticket.assign',
+  ticketAssign: 'helpdesk.assignment.edit',
 
-  ticketTransfer: 'helpdesk.ticket.transfer',
+  ticketTransition: 'helpdesk.status.edit',
 
-  ticketTransition: 'helpdesk.ticket.transition',
+  ticketResolve: 'helpdesk.resolution.edit',
 
-  ticketResolve: 'helpdesk.ticket.resolve',
+  ticketClose: 'helpdesk.closure.edit',
 
-  ticketClose: 'helpdesk.ticket.close',
-
-  ticketReopen: 'helpdesk.ticket.reopen',
+  ticketReopen: 'helpdesk.reopen.edit',
 
   slaView: 'helpdesk.sla.view',
 
-  slaManage: 'helpdesk.sla.manage',
+  slaManage: 'helpdesk.sla.edit',
 
   kpiView: 'helpdesk.kpi.view',
 
@@ -55,65 +49,55 @@ export const helpdeskPermissions = {
 
   reportsView: 'helpdesk.reports.view',
 
-  reportsExport: 'helpdesk.reports.export',
+  reportsExport: 'helpdesk.export.view',
 
   sitesView: 'helpdesk.sites.view',
 
-  sitesManage: 'helpdesk.sites.manage',
+  sitesManage: 'helpdesk.sites.edit',
 
   groupsView: 'helpdesk.groups.view',
 
-  groupsManage: 'helpdesk.groups.manage',
+  groupsManage: 'helpdesk.groups.edit',
 
   techniciansView: 'helpdesk.technicians.view',
 
-  techniciansManage: 'helpdesk.technicians.manage',
+  techniciansManage: 'helpdesk.technicians.edit',
 
   schedulesView: 'helpdesk.schedules.view',
 
-  schedulesManage: 'helpdesk.schedules.manage',
+  schedulesManage: 'helpdesk.schedules.edit',
 
   categoriesView: 'helpdesk.categories.view',
 
-  categoriesManage: 'helpdesk.categories.manage',
+  categoriesManage: 'helpdesk.categories.edit',
 
   templatesView: 'helpdesk.templates.view',
 
-  templatesManage: 'helpdesk.templates.manage',
-
-  workflowsView: 'helpdesk.workflows.view',
-
-  workflowsManage: 'helpdesk.workflows.manage',
+  templatesManage: 'helpdesk.templates.edit',
 
   automationView: 'helpdesk.automation.view',
 
-  automationManage: 'helpdesk.automation.manage',
+  automationManage: 'helpdesk.automation.edit',
 
   mailView: 'helpdesk.mail.view',
 
-  mailManage: 'helpdesk.mail.manage',
-
-  aiUse: 'helpdesk.ai.use',
-
-  aiView: 'helpdesk.ai.view',
-
-  aiManage: 'helpdesk.ai.manage',
+  mailManage: 'helpdesk.mail.edit',
 } as const
 
 export const legacyHelpdeskPermissions = {
-  view: 'helpdesk.view',
+  view: 'helpdesk.tickets.view',
 
-  manage: 'helpdesk.manage',
+  manage: 'helpdesk.administration.edit',
 
-  ticketView: 'tickets.view',
+  ticketView: 'helpdesk.tickets.view',
 
-  ticketCreate: 'tickets.create',
+  ticketCreate: 'helpdesk.requests.edit',
 
-  ticketAssign: 'tickets.assign',
+  ticketAssign: 'helpdesk.assignment.edit',
 
-  ticketComment: 'tickets.comment',
+  ticketComment: 'helpdesk.replies.edit',
 
-  ticketClose: 'tickets.close',
+  ticketClose: 'helpdesk.closure.edit',
 } as const
 
 type PermissionEvaluator =
@@ -269,7 +253,7 @@ export function canManageHelpdesk(
     )
     ||
     hasPermission(
-      'settings.manage',
+      'settings.general.edit',
     )
   )
 }

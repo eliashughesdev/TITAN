@@ -74,19 +74,18 @@ export function SiteUserAssignmentsPanel({
   } = useAuth()
 
   const canView =
-    hasPermission('users.view')
+    hasPermission('settings.users.view')
 
   const canManage =
-    hasPermission('users.manage')
-    && hasPermission('sites.manage')
+    hasPermission('settings.users.edit')
+    && hasPermission('settings.sites.edit')
 
   const canProcessRouting = [
-    'helpdesk.routing.manage',
-    'helpdesk.technicians.manage',
-    'helpdesk.groups.manage',
-    'helpdesk.admin.access',
-    'helpdesk.manage',
-    'settings.manage',
+    'helpdesk.technicians.edit',
+    'helpdesk.groups.edit',
+    'helpdesk.administration.view',
+    'helpdesk.administration.edit',
+    'settings.general.edit',
   ].some(hasPermission)
 
   const [users, setUsers] =

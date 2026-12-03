@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
+using TitanMDM.Application.Security;
 using TitanMDM.Domain.Entities;
 using TitanMDM.Domain.Enums;
 
@@ -42,993 +43,6 @@ public sealed partial class TitanMdmSeeder
             throw new ArgumentNullException(
                 nameof(passwordHasher));
     }
-
-    // ============================================================
-    // PERMISSION DEFINITION
-    // ============================================================
-
-    private sealed record Definition(
-        string Code,
-        string Name,
-        string Module,
-        string Description);
-
-    private static readonly Definition[]
-        Definitions =
-        [
-            // =====================================================
-            // DASHBOARD / WORKSPACES
-            // =====================================================
-            new(
-                "dashboard.view",
-                "Ver dashboard",
-                "Dashboard",
-                "Permite visualizar el dashboard principal."),
-
-            new(
-                "dashboard.global.view",
-                "Ver dashboard general",
-                "Dashboard",
-                "Permite visualizar mÃ©tricas combinadas de todas las plataformas."),
-
-            new(
-                "workspace.windows.view",
-                "Acceder a Windows Management",
-                "Workspaces",
-                "Permite acceder al espacio de trabajo Windows."),
-
-            new(
-                "workspace.android.view",
-                "Acceder a Android Management",
-                "Workspaces",
-                "Permite acceder al espacio de trabajo Android."),
-
-            new(
-                "workspace.administration.view",
-                "Acceder a AdministraciÃ³n",
-                "Workspaces",
-                "Permite acceder al espacio de administraciÃ³n de TitanMDM."),
-
-            new(
-                "workspace.helpdesk.view",
-                "Acceder a Mesa de Ayuda",
-                "Workspaces",
-                "Permite acceder al espacio de trabajo de Mesa de Ayuda."),
-
-            // =====================================================
-            // DEVICES
-            // =====================================================
-
-            new(
-                "devices.view",
-                "Ver dispositivos",
-                "Devices",
-                "Permite consultar los dispositivos administrados."),
-
-            new(
-                "devices.create",
-                "Registrar dispositivos",
-                "Devices",
-                "Permite registrar y preparar nuevos dispositivos."),
-
-            new(
-                "devices.update",
-                "Modificar dispositivos",
-                "Devices",
-                "Permite modificar informaciÃ³n administrativa de dispositivos."),
-
-            new(
-                "devices.delete",
-                "Eliminar dispositivos",
-                "Devices",
-                "Permite retirar registros de dispositivos."),
-
-            new(
-                "devices.commands",
-                "Ejecutar comandos",
-                "Devices",
-                "Permite enviar comandos remotos a dispositivos."),
-
-            // =====================================================
-            // ENROLLMENT
-            // =====================================================
-
-            new(
-                "enrollment.view",
-                "Ver enrolamiento",
-                "Enrollment",
-                "Permite consultar mÃ©todos y procesos de enrolamiento."),
-
-            new(
-                "enrollment.manage",
-                "Administrar enrolamiento",
-                "Enrollment",
-                "Permite crear y administrar procesos de enrolamiento."),
-
-            // =====================================================
-            // POLICIES
-            // =====================================================
-
-            new(
-                "policies.view",
-                "Ver polÃ­ticas",
-                "Policies",
-                "Permite consultar polÃ­ticas de administraciÃ³n."),
-
-            new(
-                "policies.manage",
-                "Administrar polÃ­ticas",
-                "Policies",
-                "Permite crear, modificar, asignar y retirar polÃ­ticas."),
-
-            // =====================================================
-            // APPLICATIONS
-            // =====================================================
-
-            new(
-                "apps.view",
-                "Ver aplicaciones",
-                "Applications",
-                "Permite consultar el catÃ¡logo de aplicaciones."),
-
-            new(
-                "apps.manage",
-                "Administrar aplicaciones",
-                "Applications",
-                "Permite cargar, distribuir, actualizar y retirar aplicaciones."),
-
-            // =====================================================
-            // COMPLIANCE
-            // =====================================================
-
-            new(
-                "compliance.view",
-                "Ver cumplimiento",
-                "Compliance",
-                "Permite consultar el estado de cumplimiento."),
-
-            new(
-                "compliance.manage",
-                "Administrar cumplimiento",
-                "Compliance",
-                "Permite configurar reglas y acciones de cumplimiento."),
-
-            // =====================================================
-            // SECURITY
-            // =====================================================
-
-            new(
-                "security.view",
-                "Ver seguridad",
-                "Security",
-                "Permite consultar eventos y estado de seguridad."),
-
-            new(
-                "security.manage",
-                "Administrar seguridad",
-                "Security",
-                "Permite administrar controles y acciones de seguridad."),
-
-            // =====================================================
-            // KIOSK
-            // =====================================================
-
-            new(
-                "kiosk.view",
-                "Ver modo kiosco",
-                "Kiosk",
-                "Permite consultar configuraciones de modo kiosco."),
-
-            new(
-                "kiosk.manage",
-                "Administrar modo kiosco",
-                "Kiosk",
-                "Permite crear y aplicar configuraciones de modo kiosco."),
-
-            // =====================================================
-            // GEOFENCING
-            // =====================================================
-
-            new(
-                "geofencing.view",
-                "Ver geocercas",
-                "Geofencing",
-                "Permite consultar geocercas configuradas."),
-
-            new(
-                "geofencing.manage",
-                "Administrar geocercas",
-                "Geofencing",
-                "Permite crear, modificar y asignar geocercas."),
-
-            // =====================================================
-            // REMOTE SUPPORT
-            // =====================================================
-
-            new(
-                "remote.view",
-                "Ver soporte remoto",
-                "RemoteSupport",
-                "Permite consultar sesiones de soporte remoto."),
-
-            new(
-                "remote.manage",
-                "Administrar soporte remoto",
-                "RemoteSupport",
-                "Permite iniciar y administrar sesiones remotas."),
-
-            new(
-                "remote.elevate",
-                "Solicitar elevación administrativa remota",
-                "RemoteSupport",
-                "Permite solicitar operaciones administrativas remotas sujetas a autorización adicional, control exclusivo, auditoría y disponibilidad del ejecutor privilegiado."),
-
-            // =====================================================
-            // REPORTS
-            // =====================================================
-
-
-            new(
-                "reports.view",
-                "Ver reportes",
-                "Reports",
-                "Permite consultar reportes."),
-
-            new(
-                "reports.export",
-                "Exportar reportes",
-                "Reports",
-                "Permite exportar informaciÃ³n y reportes."),
-
-            // =====================================================
-            // USERS
-            // =====================================================
-
-            new(
-                "users.view",
-                "Ver usuarios",
-                "Users",
-                "Permite consultar usuarios administrativos."),
-
-            new(
-                "users.manage",
-                "Administrar usuarios",
-                "Users",
-                "Permite crear, modificar, activar y desactivar usuarios."),
-
-            // =====================================================
-            // ROLES
-            // =====================================================
-
-            new(
-                "roles.view",
-                "Ver roles",
-                "Roles",
-                "Permite consultar roles y permisos."),
-
-            new(
-                "roles.manage",
-                "Administrar roles",
-                "Roles",
-                "Permite crear roles y asignar permisos."),
-
-            // =====================================================
-            // AUDIT
-            // =====================================================
-
-            new(
-                "audit.view",
-                "Ver auditorÃ­a",
-                "Audit",
-                "Permite consultar el registro de auditorÃ­a."),
-
-            // =====================================================
-            // SETTINGS
-            // =====================================================
-
-            new(
-                "settings.view",
-                "Ver configuraciÃ³n",
-                "Settings",
-                "Permite consultar la configuraciÃ³n de TitanMDM."),
-
-            new(
-                "settings.manage",
-                "Administrar configuraciÃ³n",
-                "Settings",
-                "Permite modificar la configuraciÃ³n global de TitanMDM."),
-
-              // =====================================================
-            // HELPDESK - WORKSPACE / ACCESS
-            // =====================================================
-
-            new(
-                "helpdesk.portal.access",
-                "Acceder al portal de Mesa de Ayuda",
-                "Helpdesk",
-                "Permite acceder al portal de autoservicio para colaboradores."),
-
-            new(
-                "helpdesk.agent.access",
-                "Acceder a consola TIC",
-                "Helpdesk",
-                "Permite acceder a la consola operativa de tÃ©cnicos de Mesa de Ayuda."),
-
-            new(
-                "helpdesk.admin.access",
-                "Acceder a administraciÃ³n Helpdesk",
-                "Helpdesk",
-                "Permite acceder a configuraciÃ³n avanzada de Mesa de Ayuda."),
-
-            // =====================================================
-            // HELPDESK - REQUESTER / COLLABORATOR
-            // =====================================================
-
-            new(
-                "helpdesk.request.create",
-                "Crear solicitudes propias",
-                "Helpdesk",
-                "Permite crear tickets desde el portal de autoservicio."),
-
-            new(
-                "helpdesk.request.own.view",
-                "Ver solicitudes propias",
-                "Helpdesk",
-                "Permite consultar Ãºnicamente los tickets creados por el usuario."),
-
-            new(
-                "helpdesk.request.own.comment",
-                "Responder solicitudes propias",
-                "Helpdesk",
-                "Permite responder tickets propios mientras permanezcan activos."),
-
-            new(
-                "helpdesk.request.own.reopen",
-                "Reabrir solicitudes propias",
-                "Helpdesk",
-                "Permite reabrir tickets propios dentro del perÃ­odo autorizado."),
-
-            new(
-                "helpdesk.request.own.confirm",
-                "Confirmar resoluciÃ³n propia",
-                "Helpdesk",
-                "Permite confirmar una resoluciÃ³n y cerrar un ticket propio."),
-
-            // =====================================================
-            // HELPDESK - AGENT CONSOLE
-            // =====================================================
-
-            new(
-                "helpdesk.inbox.my-work",
-                "Ver Mi trabajo",
-                "Helpdesk",
-                "Permite visualizar los tickets asignados al tÃ©cnico actual."),
-
-            new(
-                "helpdesk.inbox.unassigned",
-                "Ver tickets sin asignar",
-                "Helpdesk",
-                "Permite visualizar tickets pendientes de asignaciÃ³n."),
-
-            new(
-                "helpdesk.inbox.all",
-                "Ver todos los tickets",
-                "Helpdesk",
-                "Permite consultar los tickets dentro del alcance autorizado."),
-
-            new(
-                "helpdesk.inbox.escalated",
-                "Ver tickets escalados",
-                "Helpdesk",
-                "Permite consultar tickets escalados por SLA o reglas operativas."),
-
-            new(
-                "helpdesk.kanban.view",
-                "Ver Kanban de Helpdesk",
-                "Helpdesk",
-                "Permite utilizar la vista Kanban de operaciÃ³n."),
-
-            new(
-                "helpdesk.ticket.details.view",
-                "Ver detalle de tickets",
-                "Helpdesk",
-                "Permite abrir el detalle operativo de un ticket."),
-
-            new(
-                "helpdesk.ticket.comment",
-                "Responder tickets",
-                "Helpdesk",
-                "Permite publicar respuestas visibles para el solicitante."),
-
-            new(
-                "helpdesk.ticket.internal-note",
-                "Crear notas internas",
-                "Helpdesk",
-                "Permite registrar notas visibles Ãºnicamente para personal TIC."),
-
-            new(
-                "helpdesk.ticket.take",
-                "Tomar tickets",
-                "Helpdesk",
-                "Permite asignarse personalmente un ticket."),
-
-            new(
-                "helpdesk.ticket.assign",
-                "Asignar tickets",
-                "Helpdesk",
-                "Permite asignar tickets a otros tÃ©cnicos autorizados."),
-
-            new(
-                "helpdesk.ticket.transfer",
-                "Transferir tickets",
-                "Helpdesk",
-                "Permite transferir un ticket entre grupos o tÃ©cnicos."),
-
-            new(
-                "helpdesk.ticket.transition",
-                "Cambiar estado del ticket",
-                "Helpdesk",
-                "Permite ejecutar transiciones permitidas en el ciclo de vida."),
-
-            new(
-                "helpdesk.ticket.resolve",
-                "Resolver tickets",
-                "Helpdesk",
-                "Permite marcar un ticket como resuelto."),
-
-            new(
-                "helpdesk.ticket.close",
-                "Cerrar tickets",
-                "Helpdesk",
-                "Permite cerrar definitivamente tickets."),
-
-            new(
-                "helpdesk.ticket.reopen",
-                "Reabrir tickets",
-                "Helpdesk",
-                "Permite reabrir tickets resueltos o cerrados."),
-
-            // =====================================================
-            // HELPDESK - SLA
-            // =====================================================
-
-            new(
-                "helpdesk.sla.view",
-                "Ver seguimiento SLA",
-                "Helpdesk",
-                "Permite consultar vencimientos, riesgos y seguimiento SLA."),
-
-            new(
-                "helpdesk.sla.manage",
-                "Administrar SLA",
-                "Helpdesk",
-                "Permite crear y modificar reglas y acuerdos de servicio."),
-
-            // =====================================================
-            // HELPDESK - KPI / ANALYTICS
-            // =====================================================
-
-            new(
-                "helpdesk.kpi.view",
-                "Ver KPI Helpdesk",
-                "Helpdesk",
-                "Permite visualizar indicadores operativos de Mesa de Ayuda."),
-
-            new(
-                "helpdesk.analytics.view",
-                "Ver grÃ¡ficos Helpdesk",
-                "Helpdesk",
-                "Permite visualizar grÃ¡ficos y tendencias operativas."),
-
-            new(
-                "helpdesk.reports.view",
-                "Ver reportes Helpdesk",
-                "Helpdesk",
-                "Permite consultar reportes de Mesa de Ayuda."),
-
-            new(
-                "helpdesk.reports.export",
-                "Exportar reportes Helpdesk",
-                "Helpdesk",
-                "Permite exportar datos y reportes de Mesa de Ayuda."),
-
-            // =====================================================
-            // HELPDESK - SITES / COVERAGE
-            // =====================================================
-
-            new(
-                "helpdesk.sites.view",
-                "Ver localidades en Helpdesk",
-                "Helpdesk",
-                "Permite utilizar Sites y localidades dentro de Mesa de Ayuda."),
-
-            new(
-                "helpdesk.sites.manage",
-                "Administrar localidades en Helpdesk",
-                "Helpdesk",
-                "Permite administrar la integraciÃ³n de Sites con Mesa de Ayuda."),
-
-            new(
-                "helpdesk.groups.view",
-                "Ver grupos de trabajo",
-                "Helpdesk",
-                "Permite consultar grupos y cobertura operativa."),
-
-            new(
-                "helpdesk.groups.manage",
-                "Administrar grupos de trabajo",
-                "Helpdesk",
-                "Permite crear y modificar grupos de trabajo."),
-
-            new(
-                "helpdesk.technicians.view",
-                "Ver tÃ©cnicos",
-                "Helpdesk",
-                "Permite consultar tÃ©cnicos, disponibilidad y capacidad."),
-
-            new(
-                "helpdesk.technicians.manage",
-                "Administrar tÃ©cnicos",
-                "Helpdesk",
-                "Permite configurar tÃ©cnicos, cobertura y disponibilidad."),
-
-            new(
-                "helpdesk.schedules.view",
-                "Ver turnos Helpdesk",
-                "Helpdesk",
-                "Permite consultar turnos y horarios operativos."),
-
-            new(
-                "helpdesk.schedules.manage",
-                "Administrar turnos Helpdesk",
-                "Helpdesk",
-                "Permite configurar turnos y horarios de tÃ©cnicos."),
-
-            // =====================================================
-            // HELPDESK - SERVICE CATALOG
-            // =====================================================
-
-            new(
-                "helpdesk.categories.view",
-                "Ver categorÃ­as",
-                "Helpdesk",
-                "Permite consultar categorÃ­as y especialidades."),
-
-            new(
-                "helpdesk.categories.manage",
-                "Administrar categorÃ­as",
-                "Helpdesk",
-                "Permite crear y modificar categorÃ­as y especialidades."),
-
-            new(
-                "helpdesk.templates.view",
-                "Ver plantillas",
-                "Helpdesk",
-                "Permite utilizar plantillas disponibles."),
-
-            new(
-                "helpdesk.templates.manage",
-                "Administrar plantillas",
-                "Helpdesk",
-                "Permite crear, editar y desactivar plantillas."),
-
-            // =====================================================
-            // HELPDESK - WORKFLOW / AUTOMATION
-            // =====================================================
-
-            new(
-                "helpdesk.workflows.view",
-                "Ver workflows",
-                "Helpdesk",
-                "Permite consultar ciclos de vida y transiciones."),
-
-            new(
-                "helpdesk.workflows.manage",
-                "Administrar workflows",
-                "Helpdesk",
-                "Permite crear y modificar ciclos de vida."),
-
-            new(
-                "helpdesk.automation.view",
-                "Ver automatizaciones",
-                "Helpdesk",
-                "Permite consultar reglas y eventos de automatizaciÃ³n."),
-
-            new(
-                "helpdesk.automation.manage",
-                "Administrar automatizaciones",
-                "Helpdesk",
-                "Permite crear y modificar reglas automÃ¡ticas."),
-
-            // =====================================================
-            // HELPDESK - MAIL
-            // =====================================================
-
-            new(
-                "helpdesk.mail.view",
-                "Ver configuraciÃ³n de correo",
-                "Helpdesk",
-                "Permite consultar el estado de integraciÃ³n de correo."),
-
-            new(
-                "helpdesk.mail.manage",
-                "Administrar correo Helpdesk",
-                "Helpdesk",
-                "Permite configurar entrada y salida de correo."),
-
-            // =====================================================
-            // HELPDESK - AI / TITAN
-            // =====================================================
-
-            new(
-                "helpdesk.ai.use",
-                "Usar Titan en Helpdesk",
-                "Helpdesk",
-                "Permite utilizar funciones asistidas por IA."),
-
-            new(
-                "helpdesk.ai.view",
-                "Ver configuraciÃ³n de IA",
-                "Helpdesk",
-                "Permite consultar modelos y estado del proveedor de IA."),
-
-            new(
-                "helpdesk.ai.manage",
-                "Administrar IA Helpdesk",
-                "Helpdesk",
-                "Permite modificar configuraciÃ³n y automatizaciones asistidas por IA."),
-
-            // =====================================================
-            // HELPDESK - LEGACY COMPATIBILITY
-            // =====================================================
-
-            new(
-                "helpdesk.view",
-                "Ver mesa de ayuda",
-                "Helpdesk",
-                "Permiso heredado de compatibilidad temporal."),
-
-            new(
-                "helpdesk.manage",
-                "Administrar mesa de ayuda",
-                "Helpdesk",
-                "Permiso heredado de compatibilidad temporal."),
-
-            new(
-                "tickets.view",
-                "Ver tickets",
-                "Helpdesk",
-                "Permiso heredado de compatibilidad temporal."),
-
-            new(
-                "tickets.create",
-                "Crear tickets",
-                "Helpdesk",
-                "Permiso heredado de compatibilidad temporal."),
-
-            new(
-                "tickets.assign",
-                "Asignar tickets",
-                "Helpdesk",
-                "Permiso heredado de compatibilidad temporal."),
-
-            new(
-                "tickets.comment",
-                "Comentar tickets",
-                "Helpdesk",
-                "Permiso heredado de compatibilidad temporal."),
-
-            new(
-                "tickets.close",
-                "Cerrar tickets",
-                "Helpdesk",
-                "Permiso heredado de compatibilidad temporal."),
-
-            // =====================================================
-            // PONCHES
-            // =====================================================
-
-            new(
-                "workspace.ponches.view",
-                "Acceder a Ponches",
-                "Ponches",
-                "Acceder a Ponches."),
-
-            new(
-                "ponches.manage",
-                "Administrar todo Ponches",
-                "Ponches",
-                "Administrar todo Ponches."),
-
-            new(
-                "ponches.dashboard.view",
-                "Ver dashboard",
-                "Ponches",
-                "Ver dashboard."),
-
-            new(
-                "ponches.records.view",
-                "Ver ponches",
-                "Ponches",
-                "Ver ponches."),
-
-            new(
-                "ponches.history.view",
-                "Ver historial SQL",
-                "Ponches",
-                "Ver historial SQL."),
-
-            new(
-                "ponches.remote.create",
-                "Registrar ponche remoto",
-                "Ponches",
-                "Registrar ponche remoto."),
-
-            new(
-                "ponches.devices.view",
-                "Ver relojes",
-                "Ponches",
-                "Ver relojes."),
-
-            new(
-                "ponches.devices.manage",
-                "Administrar relojes",
-                "Ponches",
-                "Administrar relojes."),
-
-            new(
-                "ponches.employees.view",
-                "Ver empleados",
-                "Ponches",
-                "Ver empleados."),
-
-            new(
-                "ponches.collaborators.view",
-                "Ver colaboradores",
-                "Ponches",
-                "Ver colaboradores."),
-
-            new(
-                "ponches.collaborators.manage",
-                "Editar colaboradores",
-                "Ponches",
-                "Editar colaboradores."),
-
-            new(
-                "ponches.collaborators.sync",
-                "Sincronizar colaboradores y biometrÃ­a",
-                "Ponches",
-                "Sincronizar colaboradores y biometrÃ­a."),
-
-            new(
-                "ponches.schedules.view",
-                "Ver horarios",
-                "Ponches",
-                "Ver horarios."),
-
-            new(
-                "ponches.schedules.manage",
-                "Administrar horarios",
-                "Ponches",
-                "Administrar horarios."),
-
-            new(
-                "ponches.inventory.view",
-                "Ver inventario biomÃ©trico",
-                "Ponches",
-                "Ver inventario biomÃ©trico."),
-
-            new(
-                "ponches.inventory.manage",
-                "Administrar inventario biomÃ©trico",
-                "Ponches",
-                "Administrar inventario biomÃ©trico."),
-
-            new(
-                "ponches.bulk.execute",
-                "Ejecutar operaciones masivas",
-                "Ponches",
-                "Ejecutar operaciones masivas."),
-
-            new(
-                "ponches.reports.view",
-                "Ver reportes de asistencia",
-                "Ponches",
-                "Ver reportes de asistencia."),
-
-            new(
-                "ponches.export",
-                "Exportar Excel y PDF",
-                "Ponches",
-                "Exportar Excel y PDF."),
-
-            new(
-                "ponches.sync.view",
-                "Ver historial de sincronizaciÃ³n",
-                "Ponches",
-                "Ver historial de sincronizaciÃ³n."),
-
-            new(
-                "ponches.sync.run",
-                "Ejecutar sincronizaciÃ³n",
-                "Ponches",
-                "Ejecutar sincronizaciÃ³n."),
-
-            new(
-                "ponches.settings.view",
-                "Ver configuraciÃ³n de Ponches",
-                "Ponches",
-                "Ver configuraciÃ³n de Ponches."),
-
-            new(
-                "ponches.settings.manage",
-                "Editar configuraciÃ³n de Ponches",
-                "Ponches",
-                "Editar configuraciÃ³n de Ponches."),
-
-            new(
-                "ponches.users.view",
-                "Acceder a usuarios desde Ponches",
-                "Ponches",
-                "Acceder a usuarios desde Ponches."),
-
-            new(
-                "ponches.advanced-reports.view",
-                "Ver reportes avanzados",
-                "Ponches",
-                "Ver reportes avanzados."),
-
-            new(
-                "ponches.fiorella.use",
-                "Usar Fiorella",
-                "Ponches",
-                "Usar Fiorella."),
-
-            // =====================================================
-            // SITES / MULTI-SITE
-            // =====================================================
-
-            new(
-                "sites.view",
-                "Ver localidades",
-                "Sites",
-                "Permite consultar localidades y ubicaciones."),
-
-            new(
-                "sites.manage",
-                "Administrar localidades",
-                "Sites",
-                "Permite crear, modificar y administrar localidades y ubicaciones."),
-
-            // =====================================================
-            // ANDROID ENTERPRISE
-            // =====================================================
-
-            new(
-                "android.enterprise.view",
-                "Ver Android Enterprise",
-                "AndroidEnterprise",
-                "Permite consultar el estado de Android Enterprise, inventario, politicas y publicaciones."),
-
-            new(
-                "android.enterprise.manage",
-                "Administrar Android Enterprise",
-                "AndroidEnterprise",
-                "Permite conectar la organizacion, crear y revocar enrollments y publicar/asignar politicas Android."),
-
-            new(
-                "android.enterprise.actions",
-                "Ejecutar acciones Android",
-                "AndroidEnterprise",
-                "Permite ejecutar acciones remotas sobre dispositivos Android administrados (bloquear, reiniciar, borrar, lost mode)."),
-
-            new(
-                "workspace.inventory.view",
-                "Acceder a Inventario",
-                "Inventory",
-                "Permite ver la tarjeta y el espacio de Inventario."),
-
-            new(
-                "inventory.view",
-                "Ver inventario",
-                "Inventory",
-                "Permite consultar activos, entregas y conteos."),
-
-            new(
-                "inventory.manage",
-                "Administrar inventario",
-                "Inventory",
-                "Permite registrar entregas, recepciones y conteos."),
-
-            // -----------------------------------------------------
-            // ITAM granular: los exige ItamController y controlan
-            // el menu y las acciones del modulo de Inventario.
-            // -----------------------------------------------------
-
-            new(
-                "inventory.dashboard.view",
-                "Ver dashboard de inventario",
-                "Inventory",
-                "Permite ver KPIs, valor en libros y reportes del inventario."),
-
-            new(
-                "inventory.reports.view",
-                "Ver reportes de inventario",
-                "Inventory",
-                "Permite consultar reportes operativos y analíticos del inventario."),
-
-            new(
-                "inventory.reports.export",
-                "Exportar reportes de inventario",
-                "Inventory",
-                "Permite exportar reportes de inventario a Excel y PDF."),
-
-            new(
-                "inventory.assets.view",
-                "Ver activos",
-                "Inventory",
-                "Permite consultar activos, depreciación y códigos QR."),
-
-            new(
-                "inventory.assets.manage",
-                "Administrar activos",
-                "Inventory",
-                "Permite crear, editar y dar de baja activos y registrar entregas y devoluciones."),
-
-            new(
-                "inventory.deliveries.view",
-                "Ver entregas",
-                "Inventory",
-                "Permite consultar entregas de equipos."),
-
-            new(
-                "inventory.returns.view",
-                "Ver devoluciones",
-                "Inventory",
-                "Permite consultar devoluciones de equipos."),
-
-            new(
-                "inventory.receptions.view",
-                "Ver recepciones",
-                "Inventory",
-                "Permite consultar recepciones de equipos."),
-
-            new(
-                "inventory.employees.view",
-                "Ver colaboradores",
-                "Inventory",
-                "Permite consultar colaboradores y sus asignaciones."),
-
-            new(
-                "inventory.sessions.view",
-                "Ver sesiones de conteo",
-                "Inventory",
-                "Permite consultar sesiones de conteo físico."),
-
-            new(
-                "inventory.counts.view",
-                "Ver conteos y conciliación",
-                "Inventory",
-                "Permite consultar conteos y la conciliación sobrantes/faltantes."),
-
-            new(
-                "inventory.history.view",
-                "Ver historial de activos",
-                "Inventory",
-                "Permite consultar el historial de cambios de los activos."),
-
-            new(
-                "inventory.catalogs.view",
-                "Ver catálogos de inventario",
-                "Inventory",
-                "Permite consultar sucursales, departamentos, ubicaciones, fabricantes, modelos, proveedores y categorías."),
-
-            new(
-                "inventory.catalogs.manage",
-                "Gestionar catálogos de inventario",
-                "Inventory",
-                "Permite crear, editar y eliminar sucursales, departamentos, ubicaciones, fabricantes, modelos, proveedores y categorías.")
-        ];
 
     // ============================================================
     // SEED ENTRY POINT
@@ -1134,7 +148,7 @@ public sealed partial class TitanMdmSeeder
 
         organization.UpdateInformation(
             DefaultOrganizationName,
-            "Plataforma empresarial de administraciÃ³n y seguridad de dispositivos.",
+            "Plataforma empresarial de administración y seguridad de dispositivos.",
             null,
             "Dominican Republic",
             "America/Santo_Domingo");
@@ -1152,73 +166,273 @@ public sealed partial class TitanMdmSeeder
     }
 
     // ============================================================
-    // PERMISSIONS
+    // PERMISSIONS: SINCRONIZACIÓN IDEMPOTENTE CON EL CATÁLOGO
     // ============================================================
 
+    /*
+     * PermissionCatalog es la única fuente de verdad. En cada
+     * arranque se reconcilia la tabla Permissions con él:
+     *
+     *  1. Inserta los permisos canónicos que falten y actualiza
+     *     nombre, módulo y descripción de los existentes.
+     *  2. Migra las asignaciones de códigos heredados a sus
+     *     equivalentes canónicos (PermissionCatalog.LegacyMap) y
+     *     completa la dependencia edit/delete → view.
+     *  3. Desactiva (sin borrar) los permisos que ya no están en el
+     *     catálogo; las asignaciones heredadas quedan archivadas en
+     *     ArchivedRolePermissions. Nada se elimina de la base.
+     *
+     * Todo ocurre en una transacción. Ejecutarlo de nuevo sobre una
+     * base ya sincronizada no produce cambios.
+     */
     private async Task<List<Permission>>
         EnsurePermissionsAsync(
             CancellationToken cancellationToken)
     {
-        var codes =
-            Definitions
-                .Select(
-                    x =>
-                        x.Code)
-                .ToArray();
+        var strategy =
+            _dbContext.Database
+                .CreateExecutionStrategy();
 
-        var permissions =
+        return await strategy.ExecuteAsync(
+            async () =>
+            {
+                _dbContext.ChangeTracker.Clear();
+
+                await using var transaction =
+                    await _dbContext.Database
+                        .BeginTransactionAsync(
+                            cancellationToken);
+
+                var permissions =
+                    await SynchronizePermissionCatalogAsync(
+                        cancellationToken);
+
+                await transaction.CommitAsync(
+                    cancellationToken);
+
+                return permissions;
+            });
+    }
+
+    private async Task<List<Permission>>
+        SynchronizePermissionCatalogAsync(
+            CancellationToken cancellationToken)
+    {
+        var existing =
             await _dbContext
                 .Permissions
-                .Where(
-                    x =>
-                        codes.Contains(
-                            x.Code))
                 .ToListAsync(
                     cancellationToken);
 
-        var existingCodes =
-            permissions
-                .Select(
-                    x =>
-                        x.Code)
-                .ToHashSet(
+        var byCode =
+            existing
+                .GroupBy(
+                    x => x.Code,
+                    StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(
+                    x => x.Key,
+                    x => x.First(),
                     StringComparer.OrdinalIgnoreCase);
+
+        // 1. Upsert de permisos canónicos.
+        var canonical =
+            new List<Permission>();
 
         foreach (
             var definition
-            in Definitions)
+            in PermissionCatalog.All)
         {
             if (
-                existingCodes.Contains(
-                    definition.Code))
+                byCode.TryGetValue(
+                    definition.Code,
+                    out var permission))
             {
-                continue;
+                if (
+                    permission.Name != definition.Name
+                    ||
+                    permission.Module != definition.ModuleCode
+                    ||
+                    permission.Description != definition.Description)
+                {
+                    permission.Update(
+                        definition.Name,
+                        definition.ModuleCode,
+                        definition.Description);
+                }
+
+                if (!permission.IsActive)
+                {
+                    permission.Activate();
+                }
+            }
+            else
+            {
+                permission =
+                    new Permission(
+                        definition.Code,
+                        definition.Name,
+                        definition.ModuleCode,
+                        definition.Description);
+
+                _dbContext
+                    .Permissions
+                    .Add(
+                        permission);
+
+                byCode[definition.Code] =
+                    permission;
             }
 
-            var permission =
-                new Permission(
-                    definition.Code,
-                    definition.Name,
-                    definition.Module,
-                    definition.Description);
-
-            _dbContext
-                .Permissions
-                .Add(
-                    permission);
-
-            permissions.Add(
+            canonical.Add(
                 permission);
-
-            existingCodes.Add(
-                definition.Code);
         }
 
         await _dbContext
             .SaveChangesAsync(
                 cancellationToken);
 
-        return permissions;
+        // 2. Migración NO destructiva de asignaciones heredadas.
+        //
+        //    Por cada rol que aún conserva asignaciones de códigos
+        //    fuera del catálogo:
+        //      a) se conceden los equivalentes canónicos (más la
+        //         dependencia edit/delete → view);
+        //      b) la asignación heredada se copia a
+        //         ArchivedRolePermissions (historial reversible) y se
+        //         retira de RolePermissions para que no se traduzca
+        //         de nuevo en cada arranque.
+        //
+        //    Los roles que ya están en el modelo canónico no se tocan:
+        //    se respetan los ajustes posteriores del administrador.
+        var codeById =
+            byCode.Values
+                .ToDictionary(
+                    x => x.Id,
+                    x => x.Code);
+
+        var assignments =
+            await _dbContext
+                .RolePermissions
+                .ToListAsync(
+                    cancellationToken);
+
+        var archivedKeys =
+            (
+                await _dbContext
+                    .ArchivedRolePermissions
+                    .Select(
+                        x => new { x.RoleId, x.PermissionId })
+                    .ToListAsync(
+                        cancellationToken)
+            )
+            .Select(
+                x => (x.RoleId, x.PermissionId))
+            .ToHashSet();
+
+        foreach (
+            var role
+            in assignments.GroupBy(
+                x => x.RoleId))
+        {
+            var legacy =
+                role
+                    .Where(
+                        x =>
+                            codeById.TryGetValue(
+                                x.PermissionId,
+                                out var code)
+                            &&
+                            !PermissionCatalog.IsDefined(
+                                code))
+                    .ToList();
+
+            if (legacy.Count == 0)
+            {
+                continue;
+            }
+
+            var held =
+                role
+                    .Select(
+                        x =>
+                            codeById.GetValueOrDefault(
+                                x.PermissionId))
+                    .OfType<string>()
+                    .ToHashSet(
+                        StringComparer.OrdinalIgnoreCase);
+
+            foreach (
+                var code
+                in PermissionCatalog.TranslateLegacy(
+                    held))
+            {
+                if (held.Contains(code))
+                {
+                    continue;
+                }
+
+                _dbContext
+                    .RolePermissions
+                    .Add(
+                        new RolePermission(
+                            role.Key,
+                            byCode[code].Id));
+            }
+
+            foreach (
+                var assignment
+                in legacy)
+            {
+                var code =
+                    codeById[assignment.PermissionId];
+
+                if (
+                    archivedKeys.Add(
+                        (assignment.RoleId, assignment.PermissionId)))
+                {
+                    _dbContext
+                        .ArchivedRolePermissions
+                        .Add(
+                            new ArchivedRolePermission(
+                                assignment.RoleId,
+                                assignment.PermissionId,
+                                code,
+                                assignment.GrantedAtUtc,
+                                string.Join(
+                                    ",",
+                                    PermissionCatalog.LegacyMap
+                                        .GetValueOrDefault(
+                                            code,
+                                            []))));
+                }
+
+                _dbContext
+                    .RolePermissions
+                    .Remove(
+                        assignment);
+            }
+        }
+
+        // 3. Los permisos fuera del catálogo (duplicados y fantasmas)
+        //    se DESACTIVAN, no se borran: dejan de emitirse en tokens
+        //    y de mostrarse, pero el registro histórico permanece.
+        foreach (
+            var permission
+            in existing.Where(
+                x =>
+                    x.IsActive
+                    &&
+                    !PermissionCatalog.IsDefined(
+                        x.Code)))
+        {
+            permission.Deactivate();
+        }
+
+        await _dbContext
+            .SaveChangesAsync(
+                cancellationToken);
+
+        return canonical;
     }
 
     // ============================================================
@@ -1279,28 +493,35 @@ public sealed partial class TitanMdmSeeder
             CancellationToken cancellationToken)
     {
         /*
-         * Todos los roles de sistema llamados SuperAdmin
+         * Todos los roles activos llamados SuperAdmin (en cualquier variante)
          * reciben todos los permisos activos.
          *
          * Esto mantiene soporte para futuras organizaciones.
          */
 
+        // Cualquier rol activo llamado SuperAdmin, sin importar
+        // mayúsculas, espacios o guiones ("Super Admin", "super_admin").
         var adminRoleIds =
-            await _dbContext
-                .Roles
-                .Where(
-                    x =>
-                        x.IsSystemRole
-                        &&
-                        x.IsActive
-                        &&
-                        x.Name ==
-                            SuperAdminRoleName)
-                .Select(
-                    x =>
-                        x.Id)
-                .ToArrayAsync(
-                    cancellationToken);
+            (
+                await _dbContext
+                    .Roles
+                    .Where(
+                        x =>
+                            x.IsActive)
+                    .Select(
+                        x =>
+                            new { x.Id, x.Name })
+                    .ToListAsync(
+                        cancellationToken)
+            )
+            .Where(
+                x =>
+                    PermissionCatalog.IsSuperAdminRole(
+                        x.Name))
+            .Select(
+                x =>
+                    x.Id)
+            .ToArray();
 
         if (
             adminRoleIds.Length ==

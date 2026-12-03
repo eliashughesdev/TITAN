@@ -53,6 +53,123 @@ public sealed class PythonServiceSupervisorTests : IDisposable
     }
 
     [Fact]
+    public async Task Reinicia_Python_Congelado_Cuando_Falla_El_Health_Check()
+    {
+        if (!OperatingSystem.IsWindows() || !File.Exists(VenvPython))
+        {
+            return; // Sin venv de Ponches en esta máquina.
+        }
+
+        File.WriteAllText(
+            Path.Combine(_workDir, "flaky_app.py"),
+            """
+            import json, os, time
+
+            MARKER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "unhealthy")
+            STARTED_AT = time.time()
+
+            async def app(scope, receive, send):
+                if scope["type"] != "http":
+                    return
+
+                path = scope.get("path", "")
+                if path == "/health":
+                    # Grace de arranque: el proceso es sano al menos 3 s para
+                    # que el supervisor entre en modo watchdog antes de fallar.
+                    unhealthy = (time.time() - STARTED_AT) > 3 and os.path.exists(MARKER) and (time.time() - os.path.getmtime(MARKER)) < 10
+                    status = 503 if unhealthy else 200
+                else:
+                    unhealthy = False
+                    status = 200
+
+                body = json.dumps({"pid": os.getpid(), "unhealthy": unhealthy}).encode()
+                await send({"type": "http.response.start", "status": status,
+                            "headers": [(b"content-type", b"application/json")]})
+                await send({"type": "http.response.body", "body": body})
+            """);
+
+        var port = FreePort();
+        var marker = Path.Combine(_workDir, "unhealthy");
+
+        using var supervisor = new PythonServiceSupervisor(
+            Options.Create(new PythonServiceOptions
+            {
+                Enabled = true,
+                WorkingDirectory = _workDir,
+                PythonExecutable = VenvPython,
+                AppModule = "flaky_app:app",
+                HealthPath = "/health",
+                HealthCheckIntervalSeconds = 1,
+                HealthCheckTimeoutSeconds = 2,
+                StartupTimeoutSeconds = 25,
+                UnhealthyThreshold = 2,
+                RestartDelaySeconds = 1,
+                MaxRestartDelaySeconds = 2,
+            }),
+            Options.Create(new PonchesOptions
+            {
+                BaseUrl = $"http://127.0.0.1:{port}",
+                IntegrationKey = "integracion-prueba",
+            }),
+            new ConfigurationBuilder().Build(),
+            new HostingEnvironment { ContentRootPath = _workDir },
+            NullLogger<PythonServiceSupervisor>.Instance);
+
+        var firstPid = 0;
+
+        try
+        {
+            await supervisor.StartAsync(CancellationToken.None);
+
+            var first = await WaitForProbeAsync(port, previousPid: null);
+            firstPid = first.GetProperty("pid").GetInt32();
+
+            File.WriteAllText(marker, "fallando");
+
+            var secondPid = await WaitForNewPidAsync(port, firstPid, TimeSpan.FromSeconds(60));
+            Assert.NotEqual(firstPid, secondPid);
+
+            await supervisor.StopAsync(CancellationToken.None);
+
+            Assert.True(await WaitUntilAsync(() => !IsListening(port), TimeSpan.FromSeconds(15)),
+                "Python siguió escuchando tras detener el supervisor.");
+            Assert.True(await WaitUntilAsync(() => !IsAlive(secondPid), TimeSpan.FromSeconds(15)),
+                "El proceso de Python quedó huérfano.");
+        }
+        finally
+        {
+            try { File.Delete(marker); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            await supervisor.StopAsync(CancellationToken.None);
+        }
+    }
+
+    private async Task<int> WaitForNewPidAsync(int port, int previousPid, TimeSpan timeout)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (DateTime.UtcNow < deadline)
+        {
+            try
+            {
+                using var response = await _http.GetAsync($"http://127.0.0.1:{port}/status");
+                var json = await response.Content.ReadAsStringAsync();
+                var pid = JsonDocument.Parse(json).RootElement.GetProperty("pid").GetInt32();
+                if (pid != previousPid)
+                {
+                    return pid;
+                }
+            }
+            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
+            {
+                // Aún reiniciando.
+            }
+
+            await Task.Delay(500);
+        }
+
+        throw new TimeoutException("Python no se reinició tras fallar el health check.");
+    }
+
+    [Fact]
     public async Task Lanza_Python_Lo_Reinicia_Al_Caer_Y_Lo_Termina_Al_Detenerse()
     {
         if (!OperatingSystem.IsWindows() || !File.Exists(VenvPython))

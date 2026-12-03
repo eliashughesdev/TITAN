@@ -45,7 +45,7 @@ const emptyDashboard: SecurityDashboard = {
 export function SecurityPage() {
   const navigate = useNavigate()
   const { hasPermission } = useAuth()
-  const canCommand = hasPermission('devices.commands')
+  const canCommand = hasPermission('devices.commands.edit')
 
   const [dashboard, setDashboard] =
     useState<SecurityDashboard>(emptyDashboard)

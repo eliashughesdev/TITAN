@@ -30,9 +30,9 @@ namespace TitanMDM.Api.Controllers;
 [Route("api/remote-sessions/{sessionId:guid}/managed-actions")]
 public sealed class RemoteManagedActionsController : ControllerBase
 {
-    private const string RemoteManage = "remote.manage";
-    private const string RemoteElevate = "remote.elevate";
-    private const string DeviceCommands = "devices.commands";
+    private const string RemoteManage = "remote.sessions.edit";
+    private const string RemoteElevate = "remote.elevation.edit";
+    private const string DeviceCommands = "devices.commands.edit";
 
     private readonly TitanMdmDbContext _db;
     private readonly IScopeAccessService _scope;

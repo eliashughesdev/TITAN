@@ -16,6 +16,10 @@ import {
   sameSet,
 } from './jwtClaims'
 import { tokenStorage } from './tokenStorage'
+import {
+  effectivePermissions,
+  withEffectivePermissions,
+} from './permissionCompat'
 
 import type {
   AuthenticatedUser,
@@ -95,7 +99,9 @@ export function AuthProvider({
         const currentUser =
           await authApi.me()
 
-        setUser(currentUser)
+        setUser(
+          withEffectivePermissions(currentUser),
+        )
       } catch {
         clearSession()
       } finally {
@@ -138,9 +144,15 @@ export function AuthProvider({
   const applyAuthorization =
     useCallback(
       (
-        permissions: readonly string[],
+        rawPermissions: readonly string[],
         roles: readonly string[],
       ) => {
+        const permissions =
+          effectivePermissions(
+            rawPermissions,
+            roles,
+          )
+
         setUser((current) => {
           if (
             !current ||
@@ -291,7 +303,9 @@ export function AuthProvider({
           result.refreshToken,
         )
 
-        setUser(result.user)
+        setUser(
+          withEffectivePermissions(result.user),
+        )
       },
       [],
     )

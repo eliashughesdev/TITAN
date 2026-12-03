@@ -315,7 +315,7 @@ public sealed class LocationController
 
     [HttpDelete("geofences/{geofenceId:guid}")]
     [RequireAnyPermission(
-        PermissionCodes.Geofencing.Manage)]
+        PermissionCodes.Geofencing.Delete)]
     public async Task<IActionResult> Delete(
         Guid geofenceId,
         CancellationToken cancellationToken)

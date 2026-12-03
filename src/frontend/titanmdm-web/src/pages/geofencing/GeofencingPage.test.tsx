@@ -46,7 +46,7 @@ const map = vi.hoisted(() => ({
 vi.mock('../../auth/AuthContext', () => ({
   useAuth: () => ({
     hasPermission: (permission: string) =>
-      permission === 'geofencing.manage'
+      permission === 'android.geofencing.edit'
         ? authorization.manage
         : true,
   }),

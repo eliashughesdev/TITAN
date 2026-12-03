@@ -1233,6 +1233,18 @@
     var(--titan-danger-soft);
 }
 
+.user-dropdown__item--neutral {
+  color:
+    var(--titan-text);
+
+  font-size: 13px;
+}
+
+.user-dropdown__item--neutral:hover {
+  background:
+    var(--titan-primary-soft);
+}
+
 @keyframes titan-shell-pop {
   from {
     opacity: 0;

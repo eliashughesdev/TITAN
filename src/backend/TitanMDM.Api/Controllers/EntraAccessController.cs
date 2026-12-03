@@ -25,7 +25,7 @@ public sealed class EntraAccessController : ControllerBase
         [FromBody] GrantEntraAccessRequest request,
         CancellationToken cancellationToken)
     {
-        if (!HasPermission("users.manage"))
+        if (!HasPermission("settings.users.edit"))
             return Forbid();
 
         var organizationId = GetOrganizationId();

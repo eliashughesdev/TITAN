@@ -182,7 +182,7 @@ public sealed partial class RemoteSupportHub
         var session =
             await GetHumanSessionAsync(
                 sessionId,
-                "remote.view");
+                "remote.sessions.view");
 
         var userId =
             GetHumanUserId();
@@ -355,7 +355,7 @@ public sealed partial class RemoteSupportHub
         var session =
             await GetHumanSessionAsync(
                 sessionId,
-                "remote.manage");
+                "remote.sessions.edit");
 
         var userId =
             GetHumanUserId();
@@ -409,7 +409,7 @@ public sealed partial class RemoteSupportHub
         var session =
             await GetHumanSessionAsync(
                 sessionId,
-                "remote.manage");
+                "remote.sessions.edit");
 
         var lease =
             await _controlLeases
@@ -431,7 +431,7 @@ public sealed partial class RemoteSupportHub
         var session =
             await GetHumanSessionAsync(
                 sessionId,
-                "remote.manage");
+                "remote.sessions.edit");
 
         var userId =
             GetHumanUserId();
@@ -456,7 +456,7 @@ public sealed partial class RemoteSupportHub
         var session =
             await GetHumanSessionAsync(
                 sessionId,
-                "remote.view");
+                "remote.sessions.view");
 
         await BroadcastControlStateAsync(
             session.OrganizationId,
@@ -474,7 +474,7 @@ public sealed partial class RemoteSupportHub
         var session =
             await GetHumanSessionAsync(
                 sessionId,
-                "remote.manage");
+                "remote.sessions.edit");
 
         await RequireControlLeaseAsync(
             session);
@@ -506,7 +506,7 @@ public sealed partial class RemoteSupportHub
         var session =
             await GetHumanSessionAsync(
                 sessionId,
-                "remote.manage");
+                "remote.sessions.edit");
 
         await RequireControlLeaseAsync(
             session);
@@ -526,7 +526,7 @@ public sealed partial class RemoteSupportHub
         var session =
             await GetHumanSessionAsync(
                 sessionId,
-                "remote.manage");
+                "remote.sessions.edit");
 
         await RequireControlLeaseAsync(
             session);
@@ -546,7 +546,7 @@ public sealed partial class RemoteSupportHub
         var session =
             await GetHumanSessionAsync(
                 sessionId,
-                "remote.view");
+                "remote.sessions.view");
 
         await Clients
             .Group(
@@ -1001,7 +1001,7 @@ public sealed partial class RemoteSupportHub
         var session =
             GetJoinedSessionAccess(
                 sessionId,
-                "remote.manage");
+                "remote.sessions.edit");
 
         if (
             !session.AllowMouse)
@@ -1036,7 +1036,7 @@ public sealed partial class RemoteSupportHub
         var session =
             GetJoinedSessionAccess(
                 sessionId,
-                "remote.manage");
+                "remote.sessions.edit");
 
         if (
             !session.AllowMouse)
@@ -1077,7 +1077,7 @@ public sealed partial class RemoteSupportHub
         var session =
             GetJoinedSessionAccess(
                 sessionId,
-                "remote.manage");
+                "remote.sessions.edit");
 
         if (
             !session.AllowMouse)
@@ -1116,7 +1116,7 @@ public sealed partial class RemoteSupportHub
         var session =
             GetJoinedSessionAccess(
                 sessionId,
-                "remote.manage");
+                "remote.sessions.edit");
 
         if (
             !session.AllowKeyboard)

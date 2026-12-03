@@ -81,7 +81,7 @@ public sealed class HelpdeskCoverageController : ControllerBase
             join permission in _db.Permissions.AsNoTracking()
                 on rolePermission.PermissionId equals permission.Id
             where permission.IsActive &&
-                  permission.Code == "tickets.comment"
+                  permission.Code == "helpdesk.replies.edit"
             select userRole.UserId
         )
         .Distinct()
@@ -276,10 +276,10 @@ public sealed class HelpdeskCoverageController : ControllerBase
             claim.Type == "permission" &&
             (string.Equals(
                  claim.Value,
-                 "helpdesk.manage",
+                 "helpdesk.administration.edit",
                  StringComparison.OrdinalIgnoreCase) ||
              string.Equals(
                  claim.Value,
-                 "settings.manage",
+                 "settings.general.edit",
                  StringComparison.OrdinalIgnoreCase)));
 }

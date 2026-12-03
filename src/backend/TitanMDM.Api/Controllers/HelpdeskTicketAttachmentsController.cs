@@ -22,34 +22,34 @@ public sealed class HelpdeskTicketAttachmentsController
     // ============================================================
 
     private const string PortalAccess =
-        "helpdesk.portal.access";
+        "helpdesk.portal.view";
 
     private const string RequestOwnView =
-        "helpdesk.request.own.view";
+        "helpdesk.requests.view";
 
     private const string TicketDetails =
-        "helpdesk.ticket.details.view";
+        "helpdesk.tickets.view";
 
     private const string AgentAccess =
-        "helpdesk.agent.access";
+        "helpdesk.console.view";
 
     private const string AdminAccess =
-        "helpdesk.admin.access";
+        "helpdesk.administration.view";
 
     private const string TicketInternalNote =
-        "helpdesk.ticket.internal-note";
+        "helpdesk.internal-notes.edit";
 
     private const string LegacyHelpdeskView =
-        "helpdesk.view";
+        "helpdesk.tickets.view";
 
     private const string LegacyHelpdeskManage =
-        "helpdesk.manage";
+        "helpdesk.administration.edit";
 
     private const string LegacyTicketsView =
-        "tickets.view";
+        "helpdesk.tickets.view";
 
     private const string LegacyTicketsComment =
-        "tickets.comment";
+        "helpdesk.replies.edit";
 
     // ============================================================
     // DEPENDENCIES
