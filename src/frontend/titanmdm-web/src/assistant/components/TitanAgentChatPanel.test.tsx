@@ -65,6 +65,7 @@ vi.mock('../api/titanAssistantApi', async (
       deleteConversation: vi.fn(),
       confirmAction: vi.fn(),
       cancelAction: vi.fn(),
+      downloadFile: vi.fn(),
     },
   }
 })
@@ -600,6 +601,62 @@ describe('TitanAgentChatPanel', () => {
       ).toBeInTheDocument()
       expect(
         screen.getByText('La acción ya no está disponible.'),
+      ).toBeInTheDocument()
+    })
+  })
+
+  describe('descargas de Titan', () => {
+    it('muestra el botón Descargar y baja el archivo al pulsarlo', async () => {
+      vi.mocked(
+        titanAssistantApi.getCapabilities,
+      ).mockResolvedValue(onlineCapabilities)
+      vi.mocked(
+        titanAssistantApi.sendMessage,
+      ).mockResolvedValue({
+        ...successfulTurn,
+        answer: 'Listo, usa el botón Descargar.',
+        toolInvocations: [],
+        downloads: [
+          {
+            title: 'Excel de entregas (pendientes de devolución, 2 registros)',
+            url: '/itam/exports/deliveries?period=pending',
+            fileName: 'entregas.xlsx',
+          },
+        ],
+      })
+      vi.mocked(
+        titanAssistantApi.downloadFile,
+      ).mockResolvedValue(undefined)
+
+      renderPanel()
+      await screen.findByText(/OpenRouter ·/)
+
+      fireEvent.change(
+        screen.getByLabelText('Mensaje para Titan'),
+        { target: { value: 'exporta las entregas pendientes' } },
+      )
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Enviar mensaje' }),
+      )
+
+      const button = await screen.findByRole('button', {
+        name: /Descargar Excel de entregas/,
+      })
+
+      fireEvent.click(button)
+
+      await waitFor(() => {
+        expect(
+          titanAssistantApi.downloadFile,
+        ).toHaveBeenCalledWith({
+          title: 'Excel de entregas (pendientes de devolución, 2 registros)',
+          url: '/itam/exports/deliveries?period=pending',
+          fileName: 'entregas.xlsx',
+        })
+      })
+
+      expect(
+        await screen.findByText(/Descargado ·/),
       ).toBeInTheDocument()
     })
   })

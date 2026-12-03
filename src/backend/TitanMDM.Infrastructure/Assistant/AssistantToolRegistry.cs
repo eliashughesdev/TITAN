@@ -223,9 +223,15 @@ public sealed class AssistantToolRegistry
             return false;
         }
 
-        return descriptor.RequiredPermissions.All(
-            permission =>
-                principal.HasPermission(
-                    permission));
+        if (descriptor.RequiredPermissions.Count == 0)
+        {
+            return true;
+        }
+
+        // Igual que la pantalla equivalente: algunas consultas aceptan
+        // cualquiera de varios permisos.
+        return descriptor.RequireAnyPermission
+            ? descriptor.RequiredPermissions.Any(principal.HasPermission)
+            : descriptor.RequiredPermissions.All(principal.HasPermission);
     }
 }

@@ -91,6 +91,23 @@ public static class AssistantServiceExtensions
         services.AddScoped<
             AssistantDeviceResolver>();
 
+        // Inventario (activos fijos): entregas, devoluciones y exportación.
+        services.AddScoped<
+            IAssistantTool,
+            InventoryOverviewTool>();
+
+        services.AddScoped<
+            IAssistantTool,
+            InventoryDeliveriesTool>();
+
+        services.AddScoped<
+            IAssistantTool,
+            InventoryReturnsTool>();
+
+        services.AddScoped<
+            IAssistantTool,
+            InventoryExportTool>();
+
         services.AddScoped<
             IAssistantTool,
             DeviceLocationTool>();

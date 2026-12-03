@@ -74,7 +74,8 @@ public sealed record AssistantToolDescriptor(
     string Description,
     AssistantToolKind Kind,
     IReadOnlyList<string> RequiredPermissions,
-    IReadOnlyList<string>? Modules = null)
+    IReadOnlyList<string>? Modules = null,
+    bool RequireAnyPermission = false)
 {
     /// <summary>
     /// Verdadero si la herramienta pertenece al módulo indicado.
@@ -103,7 +104,8 @@ public sealed record AssistantToolResult(
     string Summary,
     string? DataJson = null,
     string? ErrorCode = null,
-    string? ErrorMessage = null)
+    string? ErrorMessage = null,
+    AssistantDownload? Download = null)
 {
     public static AssistantToolResult Ok(
         string summary,
@@ -176,7 +178,17 @@ public sealed record AssistantTurnResponse(
     IReadOnlyList<AssistantToolInvocation> ToolInvocations,
     IReadOnlyList<string> AvailableTools,
     bool Cancelled = false,
-    AssistantPendingAction? PendingAction = null);
+    AssistantPendingAction? PendingAction = null,
+    IReadOnlyList<AssistantDownload>? Downloads = null);
+
+/// <summary>
+/// Archivo que generó una herramienta (p. ej. Excel de entregas). La
+/// consola lo descarga por el API con la sesión del usuario.
+/// </summary>
+public sealed record AssistantDownload(
+    string Title,
+    string Url,
+    string FileName);
 
 /// <summary>
 /// Acción propuesta por el asistente que todavía NO se ejecutó.

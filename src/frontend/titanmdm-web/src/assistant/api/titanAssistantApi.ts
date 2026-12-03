@@ -99,6 +99,14 @@ export interface TitanTurnResponse {
   availableTools: string[]
   cancelled: boolean
   pendingAction?: TitanPendingAction | null
+  /** Archivos generados en el turno (p. ej. Excel de Inventario). */
+  downloads?: TitanDownload[] | null
+}
+
+export interface TitanDownload {
+  title: string
+  url: string
+  fileName: string
 }
 
 export interface TitanConversationSummary {
@@ -233,6 +241,34 @@ export const titanAssistantApi = {
     }
   },
 
+  /**
+   * Descarga un archivo que preparó Titan. Solo rutas internas del API
+   * (nunca URLs externas) y con la sesión del usuario.
+   */
+  async downloadFile(download: TitanDownload): Promise<void> {
+    if (!/^\/[a-z0-9/_-]+(\?[\w=&%.-]*)?$/i.test(download.url)) {
+      throw new Error('Ruta de descarga no permitida.')
+    }
+
+    const { data } = await apiClient.get<Blob>(download.url, {
+      responseType: 'blob',
+    })
+
+    const href = URL.createObjectURL(data)
+
+    try {
+      const link = document.createElement('a')
+      link.href = href
+      link.download = download.fileName || 'titan.xlsx'
+      link.rel = 'noopener'
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+    } finally {
+      window.setTimeout(() => URL.revokeObjectURL(href), 1000)
+    }
+  },
+
   /** Ejecuta una acción propuesta (el backend revalida todo). */
   async confirmAction(
     actionId: string,
@@ -279,6 +315,7 @@ export const titanAssistantApi = {
         data.availableTools ?? [],
       cancelled: Boolean(data.cancelled),
       pendingAction: data.pendingAction ?? null,
+      downloads: data.downloads ?? [],
     }
   },
 

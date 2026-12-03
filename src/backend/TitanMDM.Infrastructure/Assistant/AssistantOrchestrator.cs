@@ -298,6 +298,9 @@ public sealed class AssistantOrchestrator
         var invocations =
             new List<AssistantToolInvocation>();
 
+        var downloads =
+            new List<AssistantDownload>();
+
         var answer =
             string.Empty;
 
@@ -400,7 +403,8 @@ public sealed class AssistantOrchestrator
                             call,
                             invocations,
                             correlationId,
-                            timeout.Token);
+                            timeout.Token,
+                            downloads);
 
                     messages.Add(
                         new AssistantProviderMessage(
@@ -470,7 +474,8 @@ public sealed class AssistantOrchestrator
             invocations,
             availableToolNames,
             auditResult: auditResult,
-            pendingAction: pendingAction);
+            pendingAction: pendingAction,
+            downloads: downloads);
     }
 
     public async Task<AssistantActionOutcome> ResolveActionAsync(
@@ -756,7 +761,8 @@ public sealed class AssistantOrchestrator
         AssistantToolCall call,
         List<AssistantToolInvocation> invocations,
         string correlationId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        List<AssistantDownload>? downloads = null)
     {
         var started =
             DateTime.UtcNow;
@@ -824,6 +830,14 @@ public sealed class AssistantOrchestrator
                 256,
                 16000);
 
+        if (result.Success &&
+            result.Download is { } download &&
+            downloads is not null &&
+            downloads.All(item => item.Url != download.Url))
+        {
+            downloads.Add(download);
+        }
+
         if (result.Success)
         {
             var payload =
@@ -857,7 +871,8 @@ public sealed class AssistantOrchestrator
         IReadOnlyList<string> availableToolNames,
         string auditResult = "success",
         bool cancelled = false,
-        AssistantPendingAction? pendingAction = null)
+        AssistantPendingAction? pendingAction = null,
+        IReadOnlyList<AssistantDownload>? downloads = null)
     {
         var maxChars =
             Math.Clamp(
@@ -907,7 +922,8 @@ public sealed class AssistantOrchestrator
             invocations,
             availableToolNames,
             cancelled,
-            pendingAction);
+            pendingAction,
+            downloads is { Count: > 0 } ? downloads : null);
     }
 
     private async Task WriteAuditAsync(
@@ -1072,6 +1088,10 @@ public sealed class AssistantOrchestrator
             "- Usa únicamente las herramientas listadas; no inventes datos.");
         builder.AppendLine(
             "- Para una acción, llama la herramienta con sus argumentos: el sistema pedirá confirmación al usuario. Nunca digas que ya se ejecutó.");
+        builder.AppendLine(
+            "- Si el usuario pide exportar o descargar, usa la herramienta de exportación; el archivo aparece como botón «Descargar» en el chat. Solo di que está listo si la herramienta respondió con éxito.");
+        builder.AppendLine(
+            "- Responde siempre con datos reales de las herramientas: cantidades exactas y, si aplica, una lista corta.");
 
         builder.AppendLine();
         builder.AppendLine(

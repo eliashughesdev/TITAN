@@ -300,6 +300,9 @@ builder.Services.AddSingleton(
 builder.Services.AddScoped<
     IInventoryService, InventoryService>();
 
+builder.Services.AddScoped<
+    TitanMDM.Infrastructure.Reports.InventoryRecordsExport>();
+
 builder.Services.AddHostedService<
     HelpdeskMailWorker>();
 

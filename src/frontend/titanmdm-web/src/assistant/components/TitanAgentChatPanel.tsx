@@ -12,6 +12,7 @@ import {
   ArrowLeft,
   Bot,
   Check,
+  Download,
   Lock,
   History,
   Plus,
@@ -32,6 +33,7 @@ import {
   toolKindOf,
   type TitanCapabilities,
   type TitanConversationSummary,
+  type TitanDownload,
   type TitanPendingAction,
   type TitanToolInvocation,
 } from '../api/titanAssistantApi'
@@ -67,6 +69,7 @@ interface ChatLine {
   notice?: boolean
   pendingAction?: TitanPendingAction
   pendingState?: PendingState
+  downloads?: TitanDownload[]
 }
 
 interface Props {
@@ -94,6 +97,7 @@ function MessageLine({
 
   const pending = line.pendingAction
   const busy = line.pendingState === 'running'
+  const downloads = line.downloads ?? []
 
   return (
     <div
@@ -115,6 +119,17 @@ function MessageLine({
       >
         {line.content}
       </div>
+
+      {downloads.length > 0 && (
+        <div className="titan-agent-chat__downloads">
+          {downloads.map((download) => (
+            <DownloadButton
+              key={download.url}
+              download={download}
+            />
+          ))}
+        </div>
+      )}
 
       {pending && (
         <div
@@ -201,6 +216,51 @@ function MessageLine({
         </span>
       )}
     </div>
+  )
+}
+
+function DownloadButton({
+  download,
+}: {
+  download: TitanDownload
+}) {
+  const [state, setState] = useState<
+    'idle' | 'working' | 'done' | 'failed'
+  >('idle')
+
+  const run = async () => {
+    setState('working')
+
+    try {
+      await titanAssistantApi.downloadFile(download)
+      setState('done')
+    } catch {
+      setState('failed')
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      className={
+        'titan-agent-chat__download' +
+        (state === 'failed'
+          ? ' titan-agent-chat__download--failed'
+          : '')
+      }
+      disabled={state === 'working'}
+      onClick={() => void run()}
+      title={download.title}
+    >
+      <Download size={14} />
+      {state === 'working'
+        ? 'Descargando…'
+        : state === 'failed'
+          ? 'No se pudo descargar · reintentar'
+          : state === 'done'
+            ? `Descargado · ${download.title}`
+            : `Descargar ${download.title}`}
+    </button>
   )
 }
 
@@ -519,6 +579,11 @@ export function TitanAgentChatPanel({
             pendingState: response.pendingAction
               ? 'waiting'
               : undefined,
+            downloads:
+              response.downloads &&
+              response.downloads.length > 0
+                ? response.downloads
+                : undefined,
           },
         )
 

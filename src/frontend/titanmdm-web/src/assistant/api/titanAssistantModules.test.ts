@@ -136,4 +136,31 @@ describe('Titan por módulo', () => {
     expect(failure.kind).toBe('validation')
     expect(failure.message).toContain('venció')
   })
+
+  it('descarga archivos de Titan solo desde rutas internas del API', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: new Blob(['x']) } as never)
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn(() => 'blob:t') })
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+
+    await titanAssistantApi.downloadFile({
+      title: 'Excel',
+      url: '/itam/exports/returns?period=all&q=CK65%20A',
+      fileName: 'devoluciones.xlsx',
+    })
+
+    expect(apiClient.get).toHaveBeenCalledWith(
+      '/itam/exports/returns?period=all&q=CK65%20A',
+      { responseType: 'blob' },
+    )
+    expect(click).toHaveBeenCalledTimes(1)
+
+    for (const url of ['https://evil.example/x', '//evil.example/x', '/itam/../../x', 'javascript:alert(1)']) {
+      await expect(
+        titanAssistantApi.downloadFile({ title: 'x', url, fileName: 'x.xlsx' }),
+      ).rejects.toThrow()
+    }
+
+    click.mockRestore()
+  })
 })

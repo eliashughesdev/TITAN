@@ -16,10 +16,50 @@ namespace TitanMDM.Api.Controllers;
 public sealed class ItamController : ControllerBase
 {
     private readonly IInventoryService _inventory;
+    private readonly TitanMDM.Infrastructure.Reports.InventoryRecordsExport? _exports;
 
-    public ItamController(IInventoryService inventory)
+    public ItamController(
+        IInventoryService inventory,
+        TitanMDM.Infrastructure.Reports.InventoryRecordsExport? exports = null)
     {
         _inventory = inventory;
+        _exports = exports;
+    }
+
+    // ============================================================
+    // EXPORTACIÓN DE ENTREGAS Y DEVOLUCIONES (Excel)
+    // También la usa Titan ("exporta las entregas pendientes").
+    // ============================================================
+
+    [HttpGet("exports/{kind}")]
+    [RequireAnyPermission(
+        PermissionCodes.Inventory.ReportsExport,
+        PermissionCodes.Inventory.Manage)]
+    public async Task<IActionResult> Export(
+        string kind,
+        [FromQuery] string? period,
+        [FromQuery] string? q,
+        CancellationToken cancellationToken)
+    {
+        if (_exports is null ||
+            !TitanMDM.Infrastructure.Reports.InventoryRecordsExport.IsKnownKind(kind))
+        {
+            return NotFound(new { message = "Exportación no disponible." });
+        }
+
+        var file = await _exports.BuildAsync(
+            kind.ToLowerInvariant(),
+            period,
+            q is { Length: > 120 } ? q[..120] : q,
+            DateTime.UtcNow,
+            cancellationToken);
+
+        Response.Headers.CacheControl = "no-store";
+
+        return File(
+            file.Content,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            file.FileName);
     }
 
     // ============================================================

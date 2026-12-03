@@ -925,3 +925,40 @@
   color: var(--chat-err);
 }
 
+
+.titan-agent-chat__downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.titan-agent-chat__download {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--chat-blue), var(--chat-blue-deep));
+  box-shadow: 0 10px 22px -12px var(--chat-blue);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.titan-agent-chat__download:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.titan-agent-chat__download:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.titan-agent-chat__download--failed {
+  background: var(--chat-err);
+}

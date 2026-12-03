@@ -293,8 +293,9 @@ public static class AssistantModuleCatalog
                 },
                 new[]
                 {
-                    "¿Qué puedo hacer en inventario?",
-                    "¿Cómo registro la entrega de una CK65 a un empleado?",
+                    "¿Cuántas entregas se hicieron hoy?",
+                    "¿Cuántas devoluciones pendientes hay?",
+                    "Exporta las entregas pendientes a Excel",
                 }),
 
             [Ponches] = new(
