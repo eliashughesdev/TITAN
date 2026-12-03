@@ -1225,6 +1225,13 @@ public sealed class InventoryController : ControllerBase
             InventoryAccess.Operations(
                 GetGrantedPermissions());
 
+        var body =
+            hasBody
+                ? await InventoryRequestBody.ReadLegacyBytesAsync(
+                    Request.Body,
+                    cancellationToken)
+                : null;
+
         try
         {
             var result =
@@ -1250,13 +1257,7 @@ public sealed class InventoryController : ControllerBase
                                 operations,
 
                             body:
-                                hasBody
-                                    ? new System.IO.StreamReader(Request.Body)
-                                        .ReadToEndAsync()
-                                        .Result
-                                        .Select(b => (byte)b)
-                                        .ToArray()
-                                    : null,
+                                body,
 
                             contentType:
                                 hasBody

@@ -51,6 +51,8 @@ jobs:
           --configuration Release
           --no-build
           --verbosity normal
+          --collect "XPlat Code Coverage"
+          --results-directory TestResults/unit
 
       - name: Integration tests
         run: >
@@ -59,3 +61,28 @@ jobs:
           --configuration Release
           --no-build
           --verbosity normal
+          --collect "XPlat Code Coverage"
+          --results-directory TestResults/integration
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: TestResults/**/coverage.cobertura.xml
+          if-no-files-found: ignore
+
+      - name: Deployment script tests
+        shell: pwsh
+        run: ./tests/scripts/Backup-TitanMDM.Tests.ps1
+
+      # Falla si algun paquete NuGet (directo o transitivo) tiene una
+      # vulnerabilidad conocida.
+      - name: Vulnerable NuGet packages
+        shell: pwsh
+        run: |
+          $report = dotnet list TitanMDM.slnx package --vulnerable --include-transitive 2>&1 | Out-String
+          Write-Host $report
+          if ($report -match 'has the following vulnerable packages') {
+            throw 'Se encontraron paquetes NuGet vulnerables.'
+          }

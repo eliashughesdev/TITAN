@@ -8,6 +8,7 @@ using TitanMDM.Api.Hubs;
 using TitanMDM.Api.Ponches;
 using TitanMDM.Api.RemoteSupport;
 using TitanMDM.Api.Security;
+using TitanMDM.Api.Security.Hardening;
 using TitanMDM.Api.Services;
 using TitanMDM.Api.Inventory;
 using TitanMDM.Application.Contracts.Persistence;
@@ -99,13 +100,27 @@ if (string.IsNullOrWhiteSpace(
 Directory.CreateDirectory(
     keyRingPath);
 
-builder.Services
-    .AddDataProtection()
-    .SetApplicationName(
-        "TitanMDM")
-    .PersistKeysToFileSystem(
-        new DirectoryInfo(
-            keyRingPath));
+var dataProtection =
+    builder.Services
+        .AddDataProtection()
+        .SetApplicationName(
+            "TitanMDM")
+        .PersistKeysToFileSystem(
+            new DirectoryInfo(
+                keyRingPath));
+
+// Las claves NUEVAS se cifran en reposo con DPAPI (ambito maquina: el
+// servicio y la instancia de desarrollo del mismo equipo las comparten).
+// Las claves existentes sin cifrar se siguen leyendo, asi que no se
+// invalidan sesiones ni secretos protegidos.
+if (OperatingSystem.IsWindows() &&
+    configuration.GetValue(
+        "DataProtection:ProtectKeysWithDpapi",
+        true))
+{
+    dataProtection.ProtectKeysWithDpapi(
+        protectToLocalMachine: true);
+}
 
 // ============================================================================
 // MVC / API
@@ -131,6 +146,27 @@ if (isDevelopment)
 // ============================================================================
 
 builder.Services.AddMemoryCache();
+
+// ============================================================================
+// HARDENING: rate limiting, bloqueo de login, errores (ProblemDetails)
+// ============================================================================
+
+builder.Services.AddTitanRateLimiting(
+    configuration);
+
+builder.Services.AddSingleton(
+    TimeProvider.System);
+
+builder.Services.AddSingleton(
+    configuration
+        .GetSection(LoginLockoutOptions.SectionName)
+        .Get<LoginLockoutOptions>()
+    ?? new LoginLockoutOptions());
+
+builder.Services.AddSingleton<
+    LoginLockoutService>();
+
+builder.Services.AddTitanErrorHandling();
 
 // ============================================================================
 // SIGNALR
@@ -498,6 +534,8 @@ var app =
 
 app.UseForwardedHeaders();
 
+app.UseTitanHardening();
+
 if (!app.Environment
         .IsDevelopment())
 {
@@ -519,6 +557,8 @@ if (app.Environment
 
 app.UseCors(
     "TitanMdmFrontend");
+
+app.UseRateLimiter();
 
 app.UseAuthentication();
 

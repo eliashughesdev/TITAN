@@ -1,6 +1,6 @@
 // frontend/src/pages/AdvancedReports.tsx
 import { useState, useEffect, useMemo } from "react";
-import * as XLSX from "xlsx";
+import { downloadWorkbook, objectsToRows } from "../../../utils/spreadsheetExport";
 import { FileSpreadsheet, FileText, Table as TableIcon, RefreshCw } from "lucide-react";
 import { authFetch } from "../lib/api";
 
@@ -256,10 +256,9 @@ export default function AdvancedReports() {
       "165% feriado": Number(totals.h165.toFixed(2)),
       Total: Number(totals.total.toFixed(2)),
     });
-    const worksheet = XLSX.utils.json_to_sheet(dataToExport);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Reporte Avanzado");
-    XLSX.writeFile(workbook, `Reporte_Avanzado_${fechaDesde}_al_${fechaHasta}.xlsx`);
+    void downloadWorkbook(`Reporte_Avanzado_${fechaDesde}_al_${fechaHasta}.xlsx`, [
+      { name: "Reporte Avanzado", rows: objectsToRows(dataToExport) },
+    ]);
   };
 
   const exportPDF = async () => {

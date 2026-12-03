@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom'
 import axios from 'axios'
 
 import apiClient from '../../api/apiClient'
+import { downloadWorkbook, type SheetCell } from '../../utils/spreadsheetExport'
 import { devicesApi } from '../../api/devicesApi'
 import {
   applicationsApi,
@@ -378,37 +379,22 @@ export function WindowsModuleCompletion({
         `TitanMDM-dispositivos-${new Date().toISOString().slice(0, 10)}`
 
       if (format === 'excel') {
-        const XLSX = await import('xlsx')
-        const book = XLSX.utils.book_new()
-        const sheet = XLSX.utils.aoa_to_sheet([
-          headers,
-          ...rows,
-        ])
-
-        sheet['!cols'] = headers.map(() => ({ wch: 24 }))
-        sheet['!autofilter'] = {
-          ref: sheet['!ref'] ?? 'A1:L1',
-        }
-
-        XLSX.utils.book_append_sheet(
-          book,
-          sheet,
-          'Dispositivos',
-        )
-
-        XLSX.utils.book_append_sheet(
-          book,
-          XLSX.utils.aoa_to_sheet(
-            Object.entries({
+        await downloadWorkbook(`${name}.xlsx`, [
+          {
+            name: 'Dispositivos',
+            rows: [headers, ...rows],
+            columnWidths: headers.map(() => 24),
+            autoFilter: true,
+          },
+          {
+            name: 'Filtros',
+            rows: Object.entries({
               ...filters,
               fechaReporte: new Date().toISOString(),
               registros: items.length,
-            }),
-          ),
-          'Filtros',
-        )
-
-        XLSX.writeFile(book, `${name}.xlsx`)
+            }) as SheetCell[][],
+          },
+        ])
       } else if (format === 'pdf') {
         const [
           { jsPDF },

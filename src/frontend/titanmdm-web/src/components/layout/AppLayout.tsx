@@ -5,6 +5,7 @@ import {
   useState,
 } from 'react'
 
+import { ErrorBoundary } from './ErrorBoundary'
 import { RouteFallback } from './RouteFallback'
 import {
   AnimatePresence,
@@ -376,9 +377,11 @@ export function AppLayout() {
                   ease: 'easeOut',
                 }}
               >
-                <Suspense fallback={<RouteFallback />}>
-                  <Outlet />
-                </Suspense>
+                <ErrorBoundary resetKey={location.pathname}>
+                  <Suspense fallback={<RouteFallback />}>
+                    <Outlet />
+                  </Suspense>
+                </ErrorBoundary>
               </motion.div>
             </main>
           </div>

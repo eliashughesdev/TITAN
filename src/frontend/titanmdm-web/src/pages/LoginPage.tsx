@@ -4,7 +4,7 @@ import {
   type FormEvent,
 } from 'react'
 
-import axios from 'axios'
+import { loginErrorMessage } from '../auth/loginErrors'
 
 import {
   Navigate,
@@ -172,34 +172,11 @@ export function LoginPage() {
           )
         }, 1850)
       } catch (requestError) {
-        if (
-          axios.isAxiosError(
+        setError(
+          loginErrorMessage(
             requestError,
-          )
-        ) {
-          if (
-            requestError.response
-              ?.status === 401
-          ) {
-            setError(
-              'Correo electrónico o contraseña incorrectos.',
-            )
-          } else if (
-            !requestError.response
-          ) {
-            setError(
-              'No fue posible conectar con el servidor TitanMDM.',
-            )
-          } else {
-            setError(
-              'No fue posible iniciar sesión. Inténtalo nuevamente.',
-            )
-          }
-        } else {
-          setError(
-            'Ocurrió un error inesperado.',
-          )
-        }
+          ),
+        )
 
         setIsSubmitting(false)
         setRobotMode('error')

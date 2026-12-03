@@ -1,0 +1,54 @@
+.titan-error-boundary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 40vh;
+  padding: 2rem 1rem;
+  text-align: center;
+  color: #1e293b;
+}
+
+.titan-error-boundary--app {
+  min-height: 100vh;
+  background: #f8fafc;
+}
+
+.titan-error-boundary__title {
+  font-size: 1.1rem;
+}
+
+.titan-error-boundary__text {
+  margin: 0;
+  max-width: 32rem;
+  color: #475569;
+}
+
+.titan-error-boundary__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.titan-error-boundary__button {
+  padding: 0.5rem 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #0f172a;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.titan-error-boundary__button--primary {
+  border-color: #0284c7;
+  background: #0284c7;
+  color: #fff;
+}
+
+.titan-error-boundary__button:focus-visible {
+  outline: 2px solid #0284c7;
+  outline-offset: 2px;
+}

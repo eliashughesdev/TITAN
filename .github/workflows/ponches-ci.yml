@@ -40,15 +40,27 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          # Misma version que el entorno de produccion (ver requirements.lock.txt).
+          python-version: "3.14"
           cache: pip
-          cache-dependency-path: integrations/ponches/backend/requirements.txt
+          cache-dependency-path: |
+            integrations/ponches/backend/requirements.txt
+            integrations/ponches/backend/requirements.lock.txt
 
       - name: Upgrade pip
         run: python -m pip install --upgrade pip
 
+      # Las versiones exactas de produccion como restricciones: CI prueba
+      # lo mismo que corre en el servidor, sin actualizaciones a ciegas.
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements.txt -c requirements.lock.txt
+
+      # Informativo: vulnerabilidades conocidas en las versiones fijadas.
+      - name: Dependency audit
+        continue-on-error: true
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.lock.txt
 
       - name: Compile Python sources
         run: python -m compileall app
