@@ -1,7 +1,6 @@
 package com.titanmdm.agent.apps.install
 
 import android.app.PendingIntent
-import android.app.admin.DevicePolicyManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -9,7 +8,6 @@ import android.content.IntentFilter
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.os.Build
-import android.provider.Settings
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -19,8 +17,16 @@ import java.io.File
 
 /**
  * Instalación con PackageInstaller. Siendo Device Owner, Android instala
- * sin pedir confirmación al usuario (aprovisionamiento por QR). Sin Device
- * Owner la sesión queda en STATUS_PENDING_USER_ACTION y se informa.
+ * sin pedir confirmación al usuario (aprovisionamiento por QR o adb).
+ *
+ * Sin Device Owner la sesión queda en STATUS_PENDING_USER_ACTION:
+ *  - con el servicio de accesibilidad del agente activo, se abre el
+ *    diálogo y el servicio pulsa "Instalar" (sin intervención);
+ *  - si no, se publica la notificación "Toca para instalar" y se espera
+ *    a que el operador la toque. Antes fallaba en el acto sin avisar a
+ *    nadie, por eso las CK65 inscritas a mano no instalaban nada.
+ *  - Sin permiso de "Instalar apps desconocidas" ni siquiera hay diálogo:
+ *    se avisa al operador y se informa a la consola qué falta.
  */
 class SilentPackageInstaller(context: Context) {
 
@@ -70,29 +76,48 @@ class SilentPackageInstaller(context: Context) {
     }
 
     suspend fun install(apk: File, packageName: String): Outcome {
+        val readiness = InstallReadiness.of(context)
+
+        if (!readiness.canInstall) {
+            InstallNotifier.showUnknownSources(context)
+            return Outcome.Failed(
+                "INSTALL_SOURCE_NOT_ALLOWED",
+                readiness.describeMissing()
+            )
+        }
+
         val installer = context.packageManager.packageInstaller
         val action = "$ACTION_PREFIX.${System.nanoTime()}"
         val result = CompletableDeferred<Outcome>()
+        var needsPerson = false
 
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context, intent: Intent) {
                 val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
                 val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
                 when (status) {
-                    PackageInstaller.STATUS_SUCCESS -> result.complete(Outcome.Installed)
+                    PackageInstaller.STATUS_SUCCESS -> {
+                        InstallNotifier.clear(context, packageName)
+                        result.complete(Outcome.Installed)
+                    }
                     PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                        if (!canConfirmWithoutTouch()) {
+                        val confirm = confirmIntent(intent)
+                        if (confirm == null) {
                             result.complete(
                                 Outcome.Failed(
                                     "INSTALL_REQUIRES_USER",
-                                    "Android pidió confirmación y no hay Device Owner ni accesibilidad."
+                                    "Android pidió confirmación pero no entregó el diálogo de instalación."
                                 )
                             )
                         } else {
-                            confirmIntent(intent)?.let { confirm ->
-                                confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                runCatching { context.startActivity(confirm) }
+                            needsPerson = !readiness.unattended
+                            if (needsPerson) {
+                                // Nadie pulsará "Instalar" por nosotros: se
+                                // avisa al operador y se espera su toque.
+                                InstallNotifier.showConfirm(context, packageName, Intent(confirm))
                             }
+                            confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            runCatching { context.startActivity(confirm) }
                         }
                     }
                     else -> result.complete(Outcome.Failed("INSTALL_FAILED_$status", message.ifBlank { "Android rechazó la instalación." }))
@@ -135,24 +160,21 @@ class SilentPackageInstaller(context: Context) {
             installer.openSession(sessionId).use { it.commit(pending.intentSender) }
 
             return withTimeoutOrNull(INSTALL_TIMEOUT_MS) { result.await() }
-                ?: Outcome.Failed("INSTALL_TIMEOUT", "Android no respondió a la instalación de $packageName.")
+                ?: if (needsPerson) {
+                    Outcome.Failed(
+                        "INSTALL_REQUIRES_USER",
+                        "Nadie confirmó la instalación de $packageName en el equipo. " +
+                            readiness.describeMissing()
+                    )
+                } else {
+                    Outcome.Failed("INSTALL_TIMEOUT", "Android no respondió a la instalación de $packageName.")
+                }
         } catch (exception: Exception) {
             return Outcome.Failed("INSTALL_ERROR", exception.message ?: exception.javaClass.simpleName)
         } finally {
             InstallSessionGuard.clear(packageName)
             runCatching { context.unregisterReceiver(receiver) }
         }
-    }
-
-    private fun canConfirmWithoutTouch(): Boolean {
-        val owner = context.getSystemService(DevicePolicyManager::class.java)
-            ?.isDeviceOwnerApp(context.packageName) == true
-        if (owner) return true
-        val enabled = Settings.Secure.getString(
-            context.contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-        ).orEmpty()
-        return enabled.contains(context.packageName + "/" + InstallConfirmationService::class.java.name)
     }
 
     private fun confirmIntent(intent: Intent): Intent? =

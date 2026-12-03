@@ -26,7 +26,7 @@ class InstallConfirmationService : AccessibilityService() {
 
     private fun clickInstall(node: AccessibilityNodeInfo) {
         val label = node.text?.toString()?.trim().orEmpty()
-        if (node.isClickable && label in CONFIRM_LABELS) {
+        if (node.isClickable && isConfirmLabel(label)) {
             node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             return
         }
@@ -40,12 +40,22 @@ class InstallConfirmationService : AccessibilityService() {
             "com.android.packageinstaller",
             "com.google.android.packageinstaller"
         )
+        // Android 8 muestra "Siguiente" en la revisión de permisos antes de
+        // "Instalar"; algunos instaladores escriben el botón en mayúsculas.
         private val CONFIRM_LABELS = setOf(
-            "Install",
-            "Instalar",
-            "Update",
-            "Actualizar"
+            "install",
+            "instalar",
+            "update",
+            "actualizar",
+            "next",
+            "siguiente"
         )
-        // Nunca "Instalar de todas formas": eso salta el aviso de Play Protect.
+
+        /**
+         * Coincidencia exacta (sin distinguir mayúsculas). Nunca "Instalar
+         * de todas formas": eso saltaría el aviso de Play Protect.
+         */
+        fun isConfirmLabel(label: String): Boolean =
+            label.trim().lowercase() in CONFIRM_LABELS
     }
 }

@@ -125,6 +125,7 @@
 
         <service
             android:name=".apps.install.InstallConfirmationService"
+            android:label="@string/install_accessibility_label"
             android:exported="false"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>

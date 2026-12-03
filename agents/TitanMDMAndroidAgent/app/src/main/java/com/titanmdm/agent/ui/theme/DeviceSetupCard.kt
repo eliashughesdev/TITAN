@@ -36,6 +36,7 @@ import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.titanmdm.agent.apps.install.InstallReadiness
 import com.titanmdm.agent.kiosk.KioskController
 import com.titanmdm.agent.service.AgentForegroundService
 import com.titanmdm.agent.workers.AgentWorkScheduler
@@ -45,7 +46,8 @@ private val Pending = Color(0xFFB7791F)
 
 /**
  * Preparación del equipo tras la inscripción: permisos de ubicación,
- * Titan Launcher como inicio y administrador de dispositivo.
+ * instalación automática de apps, Titan Launcher como inicio y
+ * administrador de dispositivo.
  * Con Device Owner todo se aplica por política y la tarjeta solo informa.
  */
 @Composable
@@ -55,6 +57,7 @@ fun DeviceSetupCard(enrolled: Boolean) {
     var hint by remember { mutableStateOf<String?>(null) }
     var askedForeground by remember { mutableStateOf(false) }
     val status = remember(refresh) { KioskController.apply(context) }
+    val install = remember(refresh) { InstallReadiness.of(context) }
 
     fun reload() {
         refresh++
@@ -173,6 +176,50 @@ fun DeviceSetupCard(enrolled: Boolean) {
                     "Permitir siempre",
                     enabled = status.locationGranted
                 ) { background.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION) }
+            }
+
+            // Instalación de apps del catálogo sin Device Owner (p. ej. CK65
+            // inscritas a mano): dos ajustes que solo puede dar una persona.
+            if (!install.deviceOwner) {
+                SetupRow(
+                    "Permitir instalar apps de trabajo",
+                    install.unknownSourcesAllowed,
+                    "Permitir"
+                ) {
+                    try {
+                        activity.launch(
+                            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
+                                .setData(Uri.parse("package:${context.packageName}"))
+                        )
+                    } catch (_: ActivityNotFoundException) {
+                        hint = "Ajustes > Aplicaciones > Acceso especial > Instalar apps desconocidas > TitanMDM Agent."
+                    }
+                }
+
+                SetupRow(
+                    "Instalación automática (accesibilidad)",
+                    install.autoConfirmEnabled,
+                    "Activar",
+                    enabled = install.unknownSourcesAllowed
+                ) {
+                    hint = "En Accesibilidad, abra \"TitanMDM – instalación automática\" y actívelo. " +
+                        "Solo pulsa \"Instalar\" en las apps que envía TitanMDM."
+                    try {
+                        activity.launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    } catch (_: ActivityNotFoundException) {
+                        hint = "Active TitanMDM en Ajustes > Accesibilidad."
+                    }
+                }
+
+                Text(
+                    when {
+                        install.unattended -> "Las apps del catálogo se instalarán solas."
+                        install.canInstall -> "Las apps se instalarán cuando alguien toque \"Instalar\" en la notificación."
+                        else -> "Este equipo todavía no puede instalar apps del catálogo."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (install.unattended) Ok else Pending
+                )
             }
 
             SetupRow("Titan Launcher como inicio", status.defaultHome, "Fijar") {
