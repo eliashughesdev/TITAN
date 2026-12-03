@@ -56,6 +56,9 @@ param(
     [int]$PonchesPort = 8127,
     [string]$Environment = "Production",
     [string]$FrontendUrl = "",
+    # URL del servidor que alcanzan las handhelds para logo/fondo del Titan
+    # Launcher. Solo se fija si el servicio aún no la tiene configurada.
+    [string]$LauncherAssetBaseUrl = "",
     [string[]]$AllowedOrigins = @(),
     # Servicio del instalador IIS anterior: sus secretos se migran y se deshabilita.
     [string]$LegacyServiceName = "TitanMDM.Api",
@@ -554,6 +557,9 @@ foreach ($name in $secrets.Keys) { $merged[$name] = $secrets[$name] }
 
 if ($FrontendUrl) {
     $merged["Application__FrontendUrl"] = $FrontendUrl.TrimEnd("/")
+}
+if ($LauncherAssetBaseUrl -and -not $merged.Contains("AndroidManagement__LauncherAssetBaseUrl")) {
+    $merged["AndroidManagement__LauncherAssetBaseUrl"] = $LauncherAssetBaseUrl.TrimEnd("/")
 }
 for ($i = 0; $i -lt $AllowedOrigins.Count; $i++) {
     $merged["Cors__AllowedOrigins__$i"] = $AllowedOrigins[$i].TrimEnd("/")

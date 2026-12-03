@@ -65,6 +65,13 @@ public sealed class AndroidManagementOptions
 
     public string LauncherAssetBaseUrl { get; set; } = string.Empty;
 
+    /// <summary>
+    /// On-premise: si no hay Android Enterprise o Google no acepta la
+    /// política, se publica en modo local para el TitanMDM Agent en lugar
+    /// de fallar. Desactivar solo si todos los equipos usan Google AMAPI.
+    /// </summary>
+    public bool AllowLocalPublication { get; set; } = true;
+
     public bool EnableComplianceSynchronization { get; set; } = true;
 
     /// <summary>

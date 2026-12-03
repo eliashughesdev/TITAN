@@ -344,3 +344,31 @@ export function moveLauncherApplication(
   ;[next[index], next[destination]] = [next[destination], next[index]]
   return next
 }
+
+/** Prefijo que el backend usa para las publicaciones solo locales (on-premise). */
+export const LOCAL_PUBLICATION_PREFIX = 'titanmdm-local/'
+
+export function isLocalPublication(googlePolicyName?: string | null): boolean {
+  return !!googlePolicyName?.startsWith(LOCAL_PUBLICATION_PREFIX)
+}
+
+/**
+ * Mensaje tras publicar: distingue Google de la publicación local, que
+ * reciben las CK65 con TitanMDM Agent desde este servidor, y muestra los
+ * avisos (por ejemplo, logo/fondo omitidos).
+ */
+export function describePublishResult(result: {
+  policyVersion: number
+  googlePolicyName: string
+  warnings?: string[] | null
+}): string {
+  const base = isLocalPublication(result.googlePolicyName)
+    ? `Versión ${result.policyVersion} publicada en modo local (on-premise). Asigna los equipos: las CK65 con TitanMDM Agent la reciben desde este servidor en su próxima sincronización.`
+    : `Versión ${result.policyVersion} publicada en Google. No queda aplicada hasta que Titan Launcher confirme RestrictionsManager.`
+
+  const extra = (result.warnings ?? []).filter(
+    (warning) => !warning.startsWith('Publicada en modo local'),
+  )
+
+  return extra.length > 0 ? `${base} Avisos: ${extra.join(' ')}` : base
+}

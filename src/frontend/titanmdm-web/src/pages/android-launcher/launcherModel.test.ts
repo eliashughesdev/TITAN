@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  describePublishResult,
+  isLocalPublication,
   buildLauncherConfiguration,
   contrastRatio,
   createLauncherDraft,
@@ -147,5 +149,35 @@ describe('bloqueos del equipo en la politica del launcher', () => {
   it('perfiles anteriores fijan el inicio sin bloquear barra ni teclas', () => {
     const parsed = parseLauncherConfiguration(JSON.stringify({ android: { launcher: { enabled: true } } }))
     expect(parsed).toMatchObject({ persistentHome: true, lockStatusBar: false, lockSystemKeys: false })
+  })
+})
+
+describe('publicación on-premise del launcher', () => {
+  it('distingue la publicación local de la de Google', () => {
+    expect(isLocalPublication('titanmdm-local/titanmdm-abc-v3')).toBe(true)
+    expect(isLocalPublication('enterprises/LC1/policies/titanmdm-abc-v3')).toBe(false)
+    expect(isLocalPublication(null)).toBe(false)
+  })
+
+  it('el mensaje local explica que la CK65 la recibe desde este servidor', () => {
+    const message = describePublishResult({
+      policyVersion: 3,
+      googlePolicyName: 'titanmdm-local/x',
+      warnings: [
+        'Publicada en modo local (TitanMDM on-premise): ...',
+        'El logo/fondo del launcher se omitió: configure ...',
+      ],
+    })
+
+    expect(message).toContain('modo local')
+    expect(message).toContain('CK65')
+    expect(message).toContain('logo/fondo')
+    expect(message).not.toContain('Publicada en modo local (TitanMDM')
+  })
+
+  it('el mensaje de Google se conserva', () => {
+    expect(
+      describePublishResult({ policyVersion: 2, googlePolicyName: 'enterprises/x/policies/y', warnings: [] }),
+    ).toContain('publicada en Google')
   })
 })

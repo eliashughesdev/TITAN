@@ -57,6 +57,7 @@ import type {
 import {
   buildLauncherConfiguration,
   createLauncherDraft,
+  describePublishResult,
   isValidBrandingColor,
   isValidLauncherResourceUrl,
   moveLauncherApplication,
@@ -348,7 +349,7 @@ export function TitanLauncherPage() {
     setMessage(null)
     try {
       const result = await policiesApi.publishAndroid(selectedPolicyId)
-      setMessage(`Version ${result.policyVersion} publicada en Google. No queda aplicada hasta que Titan Launcher confirme RestrictionsManager.`)
+      setMessage(describePublishResult(result))
       await load(selectedPolicyId)
     } catch (publishError) {
       setError(getErrorMessage(publishError, 'No fue posible publicar el perfil.'))

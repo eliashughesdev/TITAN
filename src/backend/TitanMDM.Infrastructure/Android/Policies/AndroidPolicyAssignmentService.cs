@@ -133,6 +133,14 @@ public sealed class AndroidPolicyAssignmentService
                 "La publicación Android no contiene GooglePolicyName.");
         }
 
+        if (AndroidPolicyPublisher.IsLocalPublication(
+                publication.GooglePolicyName))
+        {
+            throw new InvalidOperationException(
+                "Este equipo está inscrito con Google Android Enterprise y la versión se publicó solo en modo local. " +
+                "Configure las credenciales de Google y vuelva a publicar para asignarla a equipos de Google.");
+        }
+
         var device =
             await _dbContext.Devices
                 .AsNoTracking()

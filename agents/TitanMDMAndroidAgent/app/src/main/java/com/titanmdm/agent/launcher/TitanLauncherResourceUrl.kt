@@ -3,6 +3,7 @@ package com.titanmdm.agent.launcher
 import java.net.IDN
 import java.net.InetAddress
 import java.net.URI
+import com.titanmdm.agent.core.config.ServerEndpointStore
 
 /**
  * Valida destinos de fondo y logotipo. Rechaza file:, content:, http:,
@@ -22,7 +23,54 @@ object TitanLauncherResourceUrl {
         "intranet"
     )
 
-    fun normalize(raw: String?): String? {
+    /** Ruta con la que el propio servidor TitanMDM sirve logo y fondo. */
+    const val SERVER_ASSET_PATH = "/api/device/launcher-assets/"
+
+    /**
+     * Servidor TitanMDM con el que se inscribió el equipo. On-premise suele
+     * ser http:// y una IP privada: sus recursos del launcher se aceptan
+     * igual, solo en [SERVER_ASSET_PATH] y con extensión de imagen.
+     */
+    var trustedServer: () -> String? = { ServerEndpointStore.current() }
+
+    fun normalize(raw: String?): String? = normalize(raw, trustedServer())
+
+    fun normalize(raw: String?, server: String?): String? {
+        fromTrustedServer(raw, server)?.let { return it }
+        return normalizePublic(raw)
+    }
+
+    /**
+     * Recurso servido por el mismo servidor TitanMDM (mismo host; el puerto
+     * puede ser el del API o el de la consola, que reenvía /api).
+     */
+    fun fromTrustedServer(raw: String?, server: String?): String? {
+        val value = raw?.trim().orEmpty()
+        if (value.isEmpty() || value.length > 2048 || server.isNullOrBlank()) return null
+        if (value.contains('\\') || value.contains('@') || value.contains(' ')) return null
+
+        val uri = runCatching { URI(value) }.getOrNull() ?: return null
+        val serverUri = runCatching { URI(server.trim()) }.getOrNull() ?: return null
+
+        val scheme = uri.scheme?.lowercase()
+        if (scheme != "http" && scheme != "https") return null
+        if (!uri.userInfo.isNullOrEmpty() || !uri.rawQuery.isNullOrEmpty() || !uri.rawFragment.isNullOrEmpty()) return null
+
+        val host = uri.host?.trim()?.trimEnd('.')?.lowercase().orEmpty()
+        val serverHost = serverUri.host?.trim()?.trimEnd('.')?.lowercase().orEmpty()
+        if (host.isEmpty() || host != serverHost) return null
+
+        val path = uri.rawPath.orEmpty()
+        if (!path.startsWith(SERVER_ASSET_PATH) || path.contains("..") || path.contains('%')) return null
+
+        val extension = path.substringAfterLast('.', "").lowercase()
+        if (extension !in allowedExtensions) return null
+
+        val port = if (uri.port == -1) "" else ":${uri.port}"
+        return "$scheme://$host$port$path"
+    }
+
+    private fun normalizePublic(raw: String?): String? {
         val value = raw?.trim().orEmpty()
         if (value.isEmpty() || value.length > 2048) return null
         if (value.contains('\\') || value.contains('@') || value.contains(' ')) return null

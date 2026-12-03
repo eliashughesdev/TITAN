@@ -303,6 +303,13 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     TitanMDM.Infrastructure.Reports.InventoryRecordsExport>();
 
+// Titan Launcher on-premise: URL base de logo/fondo con respaldo a la
+// dirección del servidor que usa la consola.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<
+    TitanMDM.Infrastructure.Android.Policies.ILauncherAssetBaseUrlProvider,
+    TitanMDM.Api.Android.RequestLauncherAssetBaseUrlProvider>();
+
 builder.Services.AddHostedService<
     HelpdeskMailWorker>();
 

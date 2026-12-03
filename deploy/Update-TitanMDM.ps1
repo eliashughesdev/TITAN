@@ -130,7 +130,8 @@ Write-Step "Actualizando TitanMDMService (Release) con CORS: $($origins -join ',
 & (Join-Path $PSScriptRoot "Install-WindowsService.ps1") `
     -Urls "http://0.0.0.0:$ApiPort" `
     -FrontendUrl $frontendUrl `
-    -AllowedOrigins $origins
+    -AllowedOrigins $origins `
+    -LauncherAssetBaseUrl "http://$($PublicHost):$ApiPort"
 
 # ------------------------------------------------------------
 # 4. Frontend (servicio o proceso)

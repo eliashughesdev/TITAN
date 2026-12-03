@@ -22,6 +22,16 @@ public sealed class AndroidPolicyPublisher
     private readonly AndroidManagementOptions _options;
     private readonly LauncherAssetStore _assets;
     private readonly ILogger<AndroidPolicyPublisher> _logger;
+    private readonly ILauncherAssetBaseUrlProvider _assetBaseUrl;
+
+    /// <summary>
+    /// Prefijo del nombre de una publicación solo local (sin Google AMAPI):
+    /// la reciben los equipos del TitanMDM Agent por la cola de comandos.
+    /// </summary>
+    public const string LocalPolicyNamePrefix = "titanmdm-local/";
+
+    public static bool IsLocalPublication(string? googlePolicyName) =>
+        googlePolicyName?.StartsWith(LocalPolicyNamePrefix, StringComparison.Ordinal) == true;
 
     public AndroidPolicyPublisher(
         TitanMdmDbContext dbContext,
@@ -29,7 +39,8 @@ public sealed class AndroidPolicyPublisher
         AndroidManagementClient androidManagementClient,
         IOptions<AndroidManagementOptions> options,
         LauncherAssetStore assets,
-        ILogger<AndroidPolicyPublisher> logger)
+        ILogger<AndroidPolicyPublisher> logger,
+        ILauncherAssetBaseUrlProvider? assetBaseUrl = null)
     {
         _dbContext =
             dbContext ??
@@ -60,6 +71,11 @@ public sealed class AndroidPolicyPublisher
             logger ??
             throw new ArgumentNullException(
                 nameof(logger));
+
+        _assetBaseUrl =
+            assetBaseUrl ??
+            new ConfiguredLauncherAssetBaseUrlProvider(
+                _options.LauncherAssetBaseUrl);
     }
 
     // ============================================================
@@ -124,10 +140,23 @@ public sealed class AndroidPolicyPublisher
         // 3. Validar Android Enterprise
         // --------------------------------------------------------
 
-        var enterprise =
-            await GetActiveEnterpriseAsync(
-                organizationId,
-                cancellationToken);
+        // On-premise: sin Android Enterprise activo la política se publica
+        // igual en modo local para los equipos del TitanMDM Agent.
+        AndroidEnterpriseConfiguration? enterprise = null;
+        string? localReason = null;
+
+        try
+        {
+            enterprise =
+                await GetActiveEnterpriseAsync(
+                    organizationId,
+                    cancellationToken);
+        }
+        catch (InvalidOperationException exception)
+            when (_options.AllowLocalPublication)
+        {
+            localReason = exception.Message;
+        }
 
         // --------------------------------------------------------
         // 4. Compilar TitanMDM JSON -> Google AMAPI Policy JSON
@@ -239,11 +268,18 @@ public sealed class AndroidPolicyPublisher
             policyVersion.VersionNumber,
             policyVersion.CreatedAtUtc);
 
-        ResolveLauncherAssets(organizationId, googlePolicy);
+        var warnings =
+            compilation.Warnings.ToList();
+
+        var assetBaseUrl =
+            _assetBaseUrl.Resolve();
+
+        ResolveLauncherAssets(organizationId, googlePolicy, assetBaseUrl, warnings);
 
         await EnsureLauncherResourcesAuthorizedAsync(
             organizationId,
             googlePolicy,
+            assetBaseUrl,
             cancellationToken);
 
         var compiledPolicyJson =
@@ -254,6 +290,19 @@ public sealed class AndroidPolicyPublisher
 
         await _dbContext.SaveChangesAsync(
             cancellationToken);
+
+        if (enterprise is null)
+        {
+            return await PublishLocallyAsync(
+                publication,
+                policy.Id,
+                policyVersion.Id,
+                policyVersion.VersionNumber,
+                googlePolicyId,
+                localReason ?? "Android Enterprise no está configurado.",
+                warnings,
+                cancellationToken);
+        }
 
         // --------------------------------------------------------
         // 9. Publicar realmente en Google AMAPI
@@ -316,9 +365,32 @@ public sealed class AndroidPolicyPublisher
                 publication.GooglePolicyId,
                 googlePolicyName,
                 publication.Status.ToString(),
-                compilation.Warnings,
+                warnings,
                 publication.PublishedAtUtc ??
                     DateTime.UtcNow);
+        }
+        catch (Exception exception)
+            when (_options.AllowLocalPublication &&
+                  !cancellationToken.IsCancellationRequested)
+        {
+            // Google no aceptó (credenciales, red, cuota...): la política
+            // queda publicada en modo local para el TitanMDM Agent y la
+            // pantalla muestra el motivo. No bloquea a las CK65.
+            _logger.LogWarning(
+                exception,
+                "Google AMAPI no aceptó la política; se publica en modo local. PolicyId={PolicyId}, Version={Version}",
+                policy.Id,
+                policyVersion.VersionNumber);
+
+            return await PublishLocallyAsync(
+                publication,
+                policy.Id,
+                policyVersion.Id,
+                policyVersion.VersionNumber,
+                googlePolicyId,
+                $"Google Android Management no aceptó la política: {exception.Message}",
+                warnings,
+                cancellationToken);
         }
         catch (Exception exception)
         {
@@ -469,6 +541,19 @@ public sealed class AndroidPolicyPublisher
                 $"La publicación se encuentra en estado {publication.Status}.");
         }
 
+        // Publicación local (on-premise): no existe en Google; se informa
+        // sin error para que la pantalla no muestre un fallo.
+        if (IsLocalPublication(publication.GooglePolicyName))
+        {
+            return new AndroidPolicyRemoteVerificationResult(
+                policy.Id,
+                policy.CurrentVersion,
+                publication.GooglePolicyId,
+                publication.GooglePolicyName!,
+                false,
+                publication.CompiledPolicyJson ?? "{}");
+        }
+
         // --------------------------------------------------------
         // 3. Obtener Enterprise
         // --------------------------------------------------------
@@ -536,9 +621,57 @@ public sealed class AndroidPolicyPublisher
     // OBTENER ANDROID ENTERPRISE ACTIVO
     // ============================================================
 
+    private async Task<AndroidPolicyPublishResult> PublishLocallyAsync(
+        AndroidPolicyPublication publication,
+        Guid policyId,
+        Guid policyVersionId,
+        int versionNumber,
+        string googlePolicyId,
+        string reason,
+        List<string> warnings,
+        CancellationToken cancellationToken)
+    {
+        var localName =
+            LocalPolicyNamePrefix + googlePolicyId;
+
+        publication.MarkPublished(
+            localName,
+            new JsonObject
+            {
+                ["mode"] = "local",
+                ["reason"] = reason,
+            }.ToJsonString());
+
+        await _dbContext.SaveChangesAsync(
+            cancellationToken);
+
+        warnings.Add(
+            "Publicada en modo local (TitanMDM on-premise): los equipos con TitanMDM Agent la reciben desde este servidor. " +
+            "No se envió a Google. Motivo: " + reason);
+
+        _logger.LogInformation(
+            "Android policy published locally. PolicyId={PolicyId}, Version={Version}, Reason={Reason}",
+            policyId,
+            versionNumber,
+            reason);
+
+        return new AndroidPolicyPublishResult(
+            policyId,
+            policyVersionId,
+            versionNumber,
+            publication.Id,
+            publication.GooglePolicyId,
+            localName,
+            publication.Status.ToString(),
+            warnings,
+            publication.PublishedAtUtc ?? DateTime.UtcNow);
+    }
+
     private void ResolveLauncherAssets(
         Guid organizationId,
-        JsonNode googlePolicy)
+        JsonNode googlePolicy,
+        string? assetBaseUrl,
+        List<string> warnings)
     {
         if (googlePolicy is not JsonObject policy ||
             policy["applications"] is not JsonArray applications)
@@ -551,15 +684,17 @@ public sealed class AndroidPolicyPublisher
                      .Select(application => application["managedConfiguration"] as JsonObject)
                      .Where(configuration => configuration is not null))
         {
-            ResolveAssetKey(organizationId, configuration!, "titan_wallpaper_url");
-            ResolveAssetKey(organizationId, configuration!, "titan_logo_url");
+            ResolveAssetKey(organizationId, configuration!, "titan_wallpaper_url", assetBaseUrl, warnings);
+            ResolveAssetKey(organizationId, configuration!, "titan_logo_url", assetBaseUrl, warnings);
         }
     }
 
     private void ResolveAssetKey(
         Guid organizationId,
         JsonObject configuration,
-        string key)
+        string key,
+        string? assetBaseUrl,
+        List<string> warnings)
     {
         var raw = configuration[key]?.GetValue<string>();
         var token = LauncherAssetStore.AssetToken(raw);
@@ -578,13 +713,25 @@ public sealed class AndroidPolicyPublisher
                 "El recurso del launcher no pertenece a esta organización.");
 
         if (!LauncherResourceUrlRules.TryCreateDistributionUri(
-                _options.LauncherAssetBaseUrl,
+                assetBaseUrl,
                 $"api/device/launcher-assets/{asset.Id:D}.{asset.Format}",
                 out var normalized,
                 out var error))
         {
-            throw new InvalidOperationException(
-                error ?? "LauncherAssetBaseUrl no es válida para distribuir el recurso.");
+            // Sin URL del servidor el recurso se omite: el launcher usa su
+            // apariencia por defecto y la publicación no se bloquea.
+            configuration.Remove(key);
+
+            var message =
+                "El logo/fondo del launcher se omitió: configure AndroidManagement:LauncherAssetBaseUrl " +
+                "con la URL del servidor TitanMDM que alcanzan los equipos (" + (error ?? "URL no válida") + ").";
+
+            if (!warnings.Contains(message))
+            {
+                warnings.Add(message);
+            }
+
+            return;
         }
 
         configuration[key] = normalized;
@@ -593,6 +740,7 @@ public sealed class AndroidPolicyPublisher
     private async Task EnsureLauncherResourcesAuthorizedAsync(
         Guid organizationId,
         JsonNode googlePolicy,
+        string? assetBaseUrl,
         CancellationToken cancellationToken)
     {
         var urls =
@@ -612,7 +760,7 @@ public sealed class AndroidPolicyPublisher
                     cancellationToken);
 
         var assetHost = Uri.TryCreate(
-                _options.LauncherAssetBaseUrl,
+                assetBaseUrl,
                 UriKind.Absolute,
                 out var assetBase)
             ? assetBase.IdnHost
