@@ -9,7 +9,8 @@ namespace TitanMDM.Api.AI.Assistant;
 
 /// <summary>
 /// Registra el núcleo del asistente empresarial (herramientas
-/// de lectura, sesiones, orquestador y proveedores). Se invoca
+/// de lectura, acciones con confirmación, sesiones, orquestador
+/// y proveedores). Se invoca
 /// desde la extensión de IA existente para no modificar el
 /// registro global de Program.cs ni el contenedor de Android.
 /// </summary>
@@ -86,6 +87,28 @@ public static class AssistantServiceExtensions
         services.AddScoped<
             IAssistantTool,
             AutomationOverviewTool>();
+
+        services.AddScoped<
+            AssistantDeviceResolver>();
+
+        services.AddScoped<
+            IAssistantTool,
+            DeviceLocationTool>();
+
+        // Acciones: el modelo solo las propone; se ejecutan cuando el
+        // usuario confirma (POST api/titan-assistant/actions/{id}/confirm).
+        services.AddScoped<
+            IAssistantTool,
+            DeviceSendCommandTool>();
+
+        services.AddScoped<
+            IAssistantTool,
+            DeviceRequestLocationTool>();
+
+        services.AddSingleton<
+            IAssistantPendingActionStore,
+            InMemoryAssistantPendingActionStore>(
+            _ => new InMemoryAssistantPendingActionStore());
 
         services.AddScoped<
             IAssistantToolRegistry,

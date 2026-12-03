@@ -33,7 +33,8 @@ public sealed class PolicyListTool
             new[]
             {
                 PermissionCodes.Policies.View
-            });
+            },
+            AssistantToolModules.Policies);
 
     public override async Task<AssistantToolResult> ExecuteAsync(
         AssistantToolContext context,
@@ -81,7 +82,8 @@ public sealed class DevicePoliciesTool
             {
                 PermissionCodes.Devices.View,
                 PermissionCodes.Policies.View
-            });
+            },
+            AssistantToolModules.DevicePolicies);
 
     public override async Task<AssistantToolResult> ExecuteAsync(
         AssistantToolContext context,
@@ -164,7 +166,8 @@ public sealed class ApplicationInventoryTool
             new[]
             {
                 PermissionCodes.Applications.View
-            });
+            },
+            AssistantToolModules.Applications);
 
     public override async Task<AssistantToolResult> ExecuteAsync(
         AssistantToolContext context,
@@ -231,7 +234,8 @@ public sealed class ReportOverviewTool
             new[]
             {
                 PermissionCodes.Reports.View
-            });
+            },
+            AssistantToolModules.Reports);
 
     public override async Task<AssistantToolResult> ExecuteAsync(
         AssistantToolContext context,

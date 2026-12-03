@@ -29,7 +29,8 @@ public sealed class HelpdeskOverviewTool
             new[]
             {
                 PermissionCodes.Helpdesk.TicketsView
-            });
+            },
+            AssistantToolModules.Helpdesk);
 
     public override async Task<AssistantToolResult> ExecuteAsync(
         AssistantToolContext context,
@@ -107,7 +108,8 @@ public sealed class HelpdeskAssignedTicketsTool
             new[]
             {
                 PermissionCodes.Helpdesk.TicketsView
-            });
+            },
+            AssistantToolModules.Helpdesk);
 
     public override async Task<AssistantToolResult> ExecuteAsync(
         AssistantToolContext context,
@@ -176,7 +178,8 @@ public sealed class HelpdeskMyTicketsTool
             "Mis solicitudes de soporte",
             "Lista los tickets de soporte abiertos por el usuario en sesión, con estado, prioridad y vencimientos SLA.",
             AssistantToolKind.Read,
-            Array.Empty<string>());
+            Array.Empty<string>(),
+            AssistantToolModules.MySupport);
 
     public override async Task<AssistantToolResult> ExecuteAsync(
         AssistantToolContext context,
@@ -250,7 +253,8 @@ public sealed class HelpdeskSlaStatusTool
             "Estado SLA de mis tickets",
             "Resume el cumplimiento de SLA (vencidos y por vencer) de los tickets abiertos por el usuario en sesión.",
             AssistantToolKind.Read,
-            Array.Empty<string>());
+            Array.Empty<string>(),
+            AssistantToolModules.MySupport);
 
     public override async Task<AssistantToolResult> ExecuteAsync(
         AssistantToolContext context,
@@ -383,7 +387,8 @@ public sealed class HelpdeskTicketTool
             new[]
             {
                 PermissionCodes.Helpdesk.TicketsView
-            });
+            },
+            AssistantToolModules.Helpdesk);
 
     public override async Task<AssistantToolResult> ExecuteAsync(
         AssistantToolContext context,

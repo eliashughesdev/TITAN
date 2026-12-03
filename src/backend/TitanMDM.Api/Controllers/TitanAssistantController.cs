@@ -12,8 +12,9 @@ namespace TitanMDM.Api.Controllers;
 
 /// <summary>
 /// Superficie HTTP del asistente empresarial. Toda ejecución de
-/// herramientas se revalida en el backend; el modelo nunca
-/// decide permisos ni ejecuta acciones.
+/// herramientas se revalida en el backend; el modelo nunca decide
+/// permisos ni ejecuta acciones: solo las propone y el usuario las
+/// confirma o cancela con los endpoints de actions.
 /// </summary>
 [ApiController]
 [Authorize]
@@ -83,6 +84,8 @@ public sealed class TitanAssistantController
 
     [HttpGet("capabilities")]
     public async Task<IActionResult> GetCapabilities(
+        [FromQuery] string? module,
+        [FromQuery] string? workspace,
         CancellationToken cancellationToken)
     {
         var principal =
@@ -103,6 +106,8 @@ public sealed class TitanAssistantController
         var capabilities =
             await _orchestrator.GetCapabilitiesAsync(
                 principal,
+                SanitizeModule(module),
+                SanitizeWorkspace(workspace),
                 cancellationToken);
 
         return Ok(
@@ -130,40 +135,15 @@ public sealed class TitanAssistantController
         }
 
         var module =
-            request.Module?.Trim();
-
-        if (module is { Length: > 60 })
-        {
-            module =
-                module[..60];
-        }
-
-        var scope =
-            await _scopeAccess.GetScopeSnapshotAsync(
-                principal.OrganizationId,
-                principal.UserId,
-                cancellationToken);
-
-        var accessibleSiteIds =
-            scope.OrganizationWide
-                ? Array.Empty<Guid>()
-                : (await _scopeAccess.GetAccessibleSiteIdsAsync(
-                        principal.OrganizationId,
-                        principal.UserId,
-                        cancellationToken))
-                    .ToArray();
+            SanitizeModule(request.Module);
 
         var toolContext =
-            new AssistantToolContext(
+            await BuildToolContextAsync(
                 principal,
-                scope,
-                accessibleSiteIds,
                 module,
-                HttpContext.Connection
-                    .RemoteIpAddress
-                    ?.ToString(),
-                SanitizeWorkspace(request.Workspace),
-                SanitizeRoute(request.Route));
+                request.Workspace,
+                request.Route,
+                cancellationToken);
 
         try
         {
@@ -189,6 +169,105 @@ public sealed class TitanAssistantController
                         exception.Message
                 });
         }
+    }
+
+    [HttpPost("actions/{actionId:guid}/confirm")]
+    public Task<IActionResult> ConfirmAction(
+        Guid actionId,
+        [FromBody] AssistantActionRequest? request,
+        CancellationToken cancellationToken) =>
+        ResolveActionAsync(
+            actionId,
+            request,
+            confirm: true,
+            cancellationToken);
+
+    [HttpPost("actions/{actionId:guid}/cancel")]
+    public Task<IActionResult> CancelAction(
+        Guid actionId,
+        [FromBody] AssistantActionRequest? request,
+        CancellationToken cancellationToken) =>
+        ResolveActionAsync(
+            actionId,
+            request,
+            confirm: false,
+            cancellationToken);
+
+    private async Task<IActionResult> ResolveActionAsync(
+        Guid actionId,
+        AssistantActionRequest? request,
+        bool confirm,
+        CancellationToken cancellationToken)
+    {
+        var principal =
+            await _resolver.ResolveAsync(
+                User,
+                cancellationToken);
+
+        if (principal is null)
+        {
+            return Unauthorized();
+        }
+
+        if (!principal.AssistantEnabled)
+        {
+            return Forbid();
+        }
+
+        // Permisos y alcance se recalculan ahora, no al proponer.
+        var toolContext =
+            await BuildToolContextAsync(
+                principal,
+                SanitizeModule(request?.Module),
+                request?.Workspace,
+                request?.Route,
+                cancellationToken);
+
+        var outcome =
+            await _orchestrator.ResolveActionAsync(
+                principal,
+                toolContext,
+                actionId,
+                confirm,
+                cancellationToken);
+
+        return outcome.ErrorCode == "action_not_found"
+            ? NotFound(outcome)
+            : Ok(outcome);
+    }
+
+    private async Task<AssistantToolContext> BuildToolContextAsync(
+        AssistantPrincipal principal,
+        string? module,
+        string? workspace,
+        string? route,
+        CancellationToken cancellationToken)
+    {
+        var scope =
+            await _scopeAccess.GetScopeSnapshotAsync(
+                principal.OrganizationId,
+                principal.UserId,
+                cancellationToken);
+
+        var accessibleSiteIds =
+            scope.OrganizationWide
+                ? Array.Empty<Guid>()
+                : (await _scopeAccess.GetAccessibleSiteIdsAsync(
+                        principal.OrganizationId,
+                        principal.UserId,
+                        cancellationToken))
+                    .ToArray();
+
+        return new AssistantToolContext(
+            principal,
+            scope,
+            accessibleSiteIds,
+            module,
+            HttpContext.Connection
+                .RemoteIpAddress
+                ?.ToString(),
+            SanitizeWorkspace(workspace),
+            SanitizeRoute(route));
     }
 
     [HttpGet("conversations")]
@@ -298,6 +377,11 @@ public sealed class TitanAssistantController
         string? Workspace = null,
         string? Route = null);
 
+    public sealed record AssistantActionRequest(
+        string? Module = null,
+        string? Workspace = null,
+        string? Route = null);
+
     private static readonly HashSet<string> KnownWorkspaces =
         new(StringComparer.OrdinalIgnoreCase)
         {
@@ -321,6 +405,13 @@ public sealed class TitanAssistantController
             ? trimmed.ToLowerInvariant()
             : null;
     }
+
+    /*
+     * El módulo llega del navegador: solo claves del catálogo. Uno
+     * desconocido se trata como "general".
+     */
+    private static string SanitizeModule(string? value) =>
+        AssistantModuleCatalog.Normalize(value);
 
     private static string? SanitizeRoute(string? value)
     {

@@ -28,7 +28,8 @@ public sealed class DeviceListTool
             new[]
             {
                 PermissionCodes.Devices.View
-            });
+            },
+            AssistantToolModules.Devices);
 
     public override async Task<AssistantToolResult> ExecuteAsync(
         AssistantToolContext context,
@@ -110,7 +111,8 @@ public sealed class DeviceStatusTool
             new[]
             {
                 PermissionCodes.Devices.View
-            });
+            },
+            AssistantToolModules.Devices);
 
     public override async Task<AssistantToolResult> ExecuteAsync(
         AssistantToolContext context,

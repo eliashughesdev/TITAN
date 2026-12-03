@@ -16,9 +16,11 @@ namespace TitanMDM.Infrastructure.Assistant;
 /// autorizadas al usuario, ejecuta las invocaciones de lectura
 /// en el backend revalidando permisos y produce una respuesta.
 ///
-/// Seguridad: el modelo nunca concede privilegios, nunca ejecuta
-/// acciones de escritura, todo dato de herramienta se trata como
-/// contenido no confiable y cada turno/invocación se audita.
+/// Seguridad: el modelo nunca concede privilegios ni ejecuta
+/// acciones de escritura por sí mismo: solo puede proponerlas y se
+/// ejecutan cuando el usuario las confirma (ResolveActionAsync).
+/// Todo dato de herramienta se trata como contenido no confiable y
+/// cada turno, invocación y acción se audita.
 /// </summary>
 public sealed class AssistantOrchestrator
     : IAssistantOrchestrator
@@ -30,6 +32,7 @@ public sealed class AssistantOrchestrator
     private readonly IAdministrativeAuditWriter _auditWriter;
     private readonly AssistantOptions _options;
     private readonly ILogger<AssistantOrchestrator> _logger;
+    private readonly IAssistantPendingActionStore _pendingActions;
 
     public AssistantOrchestrator(
         IAssistantToolRegistry toolRegistry,
@@ -38,8 +41,13 @@ public sealed class AssistantOrchestrator
         IAssistantQuota quota,
         IAdministrativeAuditWriter auditWriter,
         IOptions<AssistantOptions> options,
-        ILogger<AssistantOrchestrator> logger)
+        ILogger<AssistantOrchestrator> logger,
+        IAssistantPendingActionStore? pendingActions = null)
     {
+        _pendingActions =
+            pendingActions ??
+            new InMemoryAssistantPendingActionStore();
+
         _toolRegistry =
             toolRegistry;
 
@@ -62,12 +70,32 @@ public sealed class AssistantOrchestrator
             logger;
     }
 
+    public Task<AssistantCapabilities> GetCapabilitiesAsync(
+        AssistantPrincipal principal,
+        CancellationToken cancellationToken = default) =>
+        GetCapabilitiesAsync(
+            principal,
+            null,
+            null,
+            cancellationToken);
+
     public async Task<AssistantCapabilities> GetCapabilitiesAsync(
         AssistantPrincipal principal,
+        string? module,
+        string? workspace,
         CancellationToken cancellationToken = default)
     {
         var tools =
             _toolRegistry.Describe(
+                principal);
+
+        var moduleInfo =
+            AssistantModuleCatalog.Describe(
+                module,
+                workspace);
+
+        var unauthorized =
+            _toolRegistry.DescribeUnauthorized(
                 principal);
 
         var provider =
@@ -82,7 +110,9 @@ public sealed class AssistantOrchestrator
                 false,
                 "none",
                 string.Empty,
-                tools);
+                tools,
+                moduleInfo,
+                unauthorized);
         }
 
         var status =
@@ -95,7 +125,9 @@ public sealed class AssistantOrchestrator
             status.Available,
             status.Name,
             status.Model,
-            tools);
+            tools,
+            moduleInfo,
+            unauthorized);
     }
 
     public async Task<AssistantTurnResponse> ExecuteTurnAsync(
@@ -181,6 +213,23 @@ public sealed class AssistantOrchestrator
                 auditResult: "forbidden");
         }
 
+        if (AssistantModuleCatalog.IsExcluded(
+                toolContext.Module,
+                toolContext.Workspace))
+        {
+            return CompleteAndAudit(
+                principal,
+                toolContext,
+                conversationId,
+                correlationId,
+                AssistantModuleCatalog.ExcludedMessage,
+                "none",
+                string.Empty,
+                Array.Empty<AssistantToolInvocation>(),
+                availableToolNames,
+                auditResult: "excluded_module");
+        }
+
         if (!_quota.TryConsume(
                 principal.OrganizationId,
                 principal.UserId))
@@ -255,6 +304,9 @@ public sealed class AssistantOrchestrator
         var auditResult =
             "success";
 
+        AssistantPendingAction? pendingAction =
+            null;
+
         try
         {
             var maxIterations =
@@ -304,6 +356,40 @@ public sealed class AssistantOrchestrator
 
                 foreach (var call in envelope.ToolCalls)
                 {
+                    if (_toolRegistry.IsAction(
+                            call.Tool))
+                    {
+                        if (pendingAction is not null)
+                        {
+                            continue;
+                        }
+
+                        var proposal =
+                            await ProposeActionAsync(
+                                principal,
+                                toolContext,
+                                conversationId,
+                                call,
+                                invocations,
+                                correlationId,
+                                timeout.Token);
+
+                        if (proposal.Pending is not null)
+                        {
+                            pendingAction =
+                                proposal.Pending;
+                        }
+                        else
+                        {
+                            messages.Add(
+                                new AssistantProviderMessage(
+                                    "user",
+                                    proposal.ModelFeedback));
+                        }
+
+                        continue;
+                    }
+
                     var toolOutput =
                         await ExecuteToolAsync(
                             principal,
@@ -317,6 +403,17 @@ public sealed class AssistantOrchestrator
                         new AssistantProviderMessage(
                             "user",
                             toolOutput));
+                }
+
+                if (pendingAction is not null)
+                {
+                    // Texto fijo del backend: el modelo no puede
+                    // afirmar que la acción ya se ejecutó.
+                    answer =
+                        $"Necesito tu confirmación para {pendingAction.Summary}. " +
+                        "Pulsa «Confirmar» para ejecutarlo o «Cancelar» para descartarlo (vence en 5 minutos).";
+
+                    break;
                 }
             }
         }
@@ -369,7 +466,285 @@ public sealed class AssistantOrchestrator
             model,
             invocations,
             availableToolNames,
-            auditResult: auditResult);
+            auditResult: auditResult,
+            pendingAction: pendingAction);
+    }
+
+    public async Task<AssistantActionOutcome> ResolveActionAsync(
+        AssistantPrincipal principal,
+        AssistantToolContext toolContext,
+        Guid actionId,
+        bool confirm,
+        CancellationToken cancellationToken = default)
+    {
+        var correlationId =
+            Guid.NewGuid().ToString("N");
+
+        var stored =
+            _pendingActions.Take(
+                principal.OrganizationId,
+                principal.UserId,
+                actionId);
+
+        if (stored is null)
+        {
+            return new AssistantActionOutcome(
+                false,
+                "La acción ya no está disponible: venció, ya se usó o no te pertenece.",
+                "action_not_found");
+        }
+
+        var action =
+            stored.Action;
+
+        if (!confirm)
+        {
+            await WriteAuditAsync(
+                principal,
+                toolContext,
+                correlationId,
+                "assistant.action",
+                "AssistantAction",
+                action.Tool,
+                "cancelled");
+
+            var cancelledMessage =
+                $"Acción cancelada: {action.Summary}.";
+
+            AppendSafely(
+                principal,
+                stored.ConversationId,
+                cancelledMessage,
+                Array.Empty<AssistantToolInvocation>());
+
+            return new AssistantActionOutcome(
+                true,
+                cancelledMessage,
+                "cancelled");
+        }
+
+        if (!principal.AssistantEnabled)
+        {
+            return new AssistantActionOutcome(
+                false,
+                "El asistente no está autorizado para este usuario.",
+                "forbidden");
+        }
+
+        var started =
+            DateTime.UtcNow;
+
+        var stopwatch =
+            System.Diagnostics.Stopwatch.StartNew();
+
+        AssistantToolResult result;
+
+        try
+        {
+            result =
+                await _toolRegistry.ExecuteConfirmedActionAsync(
+                    action.Tool,
+                    toolContext,
+                    ParseArguments(
+                        stored.ArgumentsJson),
+                    cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(
+                exception,
+                "Acción del asistente falló. Tool={Tool}",
+                action.Tool);
+
+            result =
+                AssistantToolResult.Fail(
+                    "tool_error",
+                    "La acción no pudo completarse.");
+        }
+
+        stopwatch.Stop();
+
+        var invocation =
+            new AssistantToolInvocation(
+                action.Tool,
+                "Action",
+                started,
+                stopwatch.ElapsedMilliseconds,
+                result.Success,
+                result.ErrorCode);
+
+        await WriteAuditAsync(
+            principal,
+            toolContext,
+            correlationId,
+            "assistant.action",
+            "AssistantAction",
+            action.Tool,
+            result.Success
+                ? "success"
+                : result.ErrorCode ?? "error");
+
+        var message =
+            AssistantDataSanitizer.Sanitize(
+                result.Success
+                    ? result.Summary
+                    : result.ErrorMessage ?? result.Summary,
+                600);
+
+        AppendSafely(
+            principal,
+            stored.ConversationId,
+            message,
+            new[] { invocation });
+
+        return new AssistantActionOutcome(
+            result.Success,
+            message,
+            result.ErrorCode,
+            invocation);
+    }
+
+    private sealed record ActionProposal(
+        AssistantPendingAction? Pending,
+        string ModelFeedback);
+
+    private async Task<ActionProposal> ProposeActionAsync(
+        AssistantPrincipal principal,
+        AssistantToolContext toolContext,
+        Guid conversationId,
+        AssistantToolCall call,
+        List<AssistantToolInvocation> invocations,
+        string correlationId,
+        CancellationToken cancellationToken)
+    {
+        var started =
+            DateTime.UtcNow;
+
+        AssistantActionPreview preview;
+
+        try
+        {
+            preview =
+                await _toolRegistry.PrepareActionAsync(
+                    call.Tool,
+                    toolContext,
+                    ParseArguments(
+                        call.ArgumentsJson),
+                    cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(
+                exception,
+                "No se pudo preparar la acción del asistente. Tool={Tool}",
+                call.Tool);
+
+            preview =
+                AssistantActionPreview.Fail(
+                    "tool_error",
+                    "No se pudo preparar la acción.");
+        }
+
+        if (!preview.Success)
+        {
+            invocations.Add(
+                new AssistantToolInvocation(
+                    call.Tool,
+                    "Action",
+                    started,
+                    0,
+                    false,
+                    preview.ErrorCode));
+
+            await WriteAuditAsync(
+                principal,
+                toolContext,
+                correlationId,
+                "assistant.action.proposed",
+                "AssistantAction",
+                call.Tool,
+                preview.ErrorCode ?? "error");
+
+            return new ActionProposal(
+                null,
+                "TOOL_ERROR " +
+                call.Tool +
+                ": " +
+                AssistantDataSanitizer.Sanitize(
+                    preview.Summary,
+                    600));
+        }
+
+        var title =
+            _toolRegistry
+                .Describe(principal)
+                .FirstOrDefault(
+                    tool =>
+                        string.Equals(
+                            tool.Name,
+                            call.Tool,
+                            StringComparison.OrdinalIgnoreCase))
+                ?.Title ??
+            call.Tool;
+
+        var pending =
+            _pendingActions.Add(
+                principal.OrganizationId,
+                principal.UserId,
+                conversationId,
+                call.Tool.Trim(),
+                title,
+                AssistantDataSanitizer.Sanitize(
+                    preview.Summary,
+                    300),
+                preview.ArgumentsJson ?? "{}");
+
+        await WriteAuditAsync(
+            principal,
+            toolContext,
+            correlationId,
+            "assistant.action.proposed",
+            "AssistantAction",
+            call.Tool,
+            "pending_confirmation");
+
+        return new ActionProposal(
+            pending,
+            string.Empty);
+    }
+
+    private void AppendSafely(
+        AssistantPrincipal principal,
+        Guid conversationId,
+        string content,
+        IReadOnlyList<AssistantToolInvocation> invocations)
+    {
+        try
+        {
+            _sessionStore.Append(
+                principal.OrganizationId,
+                principal.UserId,
+                conversationId,
+                new AssistantConversationEntry(
+                    Guid.NewGuid(),
+                    "assistant",
+                    content,
+                    DateTime.UtcNow,
+                    invocations));
+        }
+        catch (InvalidOperationException)
+        {
+            // La conversación pudo expirar o borrarse; la acción ya
+            // quedó auditada, el historial es solo de conveniencia.
+        }
     }
 
     private async Task<string> ExecuteToolAsync(
@@ -478,7 +853,8 @@ public sealed class AssistantOrchestrator
         IReadOnlyList<AssistantToolInvocation> invocations,
         IReadOnlyList<string> availableToolNames,
         string auditResult = "success",
-        bool cancelled = false)
+        bool cancelled = false,
+        AssistantPendingAction? pendingAction = null)
     {
         var maxChars =
             Math.Clamp(
@@ -527,7 +903,8 @@ public sealed class AssistantOrchestrator
             model,
             invocations,
             availableToolNames,
-            cancelled);
+            cancelled,
+            pendingAction);
     }
 
     private async Task WriteAuditAsync(
@@ -570,6 +947,21 @@ public sealed class AssistantOrchestrator
         var builder =
             new StringBuilder();
 
+        var module =
+            AssistantModuleCatalog.Describe(
+                toolContext.Module,
+                toolContext.Workspace);
+
+        var readTools =
+            tools
+                .Where(tool => tool.Kind == AssistantToolKind.Read)
+                .ToList();
+
+        var actionTools =
+            tools
+                .Where(tool => tool.Kind == AssistantToolKind.Action)
+                .ToList();
+
         builder.AppendLine(
             "Eres Titan, asistente empresarial de TitanMDM.");
 
@@ -581,7 +973,7 @@ public sealed class AssistantOrchestrator
         builder.AppendLine(
             $"- Espacio de trabajo: {toolContext.Workspace ?? "inicio"}");
         builder.AppendLine(
-            $"- Módulo actual: {toolContext.Module ?? "desconocido"}");
+            $"- Módulo actual: {module.Title} ({module.Key})");
         if (toolContext.Route is not null)
         {
             builder.AppendLine(
@@ -594,27 +986,54 @@ public sealed class AssistantOrchestrator
 
         builder.AppendLine();
         builder.AppendLine(
-            "HERRAMIENTAS DE LECTURA AUTORIZADAS:");
+            $"MÓDULO ACTUAL: {module.Title}. {module.Purpose}");
+        builder.AppendLine(
+            "El usuario está en este módulo: no asumas otro (por ejemplo, no hables de mesa de ayuda si no está en ella), salvo que él lo pida.");
+
+        if (module.Guide.Count > 0)
+        {
+            builder.AppendLine(
+                "Lo que el usuario puede hacer en esta pantalla:");
+
+            foreach (var line in module.Guide)
+            {
+                builder.AppendLine(
+                    $"- {line}");
+            }
+        }
+
+        AppendToolSection(
+            builder,
+            "CONSULTAS DE ESTE MÓDULO (lectura):",
+            readTools.Where(tool => tool.Modules is { Count: > 0 } && tool.AppliesTo(module.Key)).ToList());
+
+        AppendToolSection(
+            builder,
+            "ACCIONES QUE PUEDES PROPONER EN ESTE MÓDULO (requieren confirmación del usuario):",
+            actionTools.Where(tool => tool.AppliesTo(module.Key)).ToList());
+
+        AppendToolSection(
+            builder,
+            "OTRAS CONSULTAS AUTORIZADAS (de otros módulos o generales; úsalas solo si el usuario lo pide):",
+            readTools.Where(tool => tool.Modules is not { Count: > 0 } || !tool.AppliesTo(module.Key)).ToList());
+
+        AppendToolSection(
+            builder,
+            "OTRAS ACCIONES AUTORIZADAS (de otros módulos; requieren confirmación):",
+            actionTools.Where(tool => !tool.AppliesTo(module.Key)).ToList());
 
         if (tools.Count == 0)
         {
+            builder.AppendLine();
             builder.AppendLine(
-                "- (ninguna)");
-        }
-        else
-        {
-            foreach (var tool in tools)
-            {
-                builder.AppendLine(
-                    $"- {tool.Name}: {tool.Description}");
-            }
+                "El usuario no tiene consultas ni acciones autorizadas: solo puedes orientar sobre el uso de la consola.");
         }
 
         if (unauthorizedTools.Count > 0)
         {
             builder.AppendLine();
             builder.AppendLine(
-                "HERRAMIENTAS QUE EL ROL DEL USUARIO NO PUEDE USAR:");
+                "LO QUE EL ROL DEL USUARIO NO PUEDE USAR (consultas y acciones):");
 
             foreach (var tool in unauthorizedTools)
             {
@@ -628,7 +1047,9 @@ public sealed class AssistantOrchestrator
 
         builder.AppendLine();
         builder.AppendLine(
-            "Ajusta la ayuda al espacio de trabajo y la pantalla actuales.");
+            "Ajusta la ayuda al módulo y la pantalla actuales. Si el usuario pregunta qué puedes hacer, responde con las consultas y acciones de este módulo y aclara lo que su rol no permite.");
+        builder.AppendLine(
+            "Titan no atiende el módulo de Ponches (asistencia): ahí ayuda Fiorella.");
 
         builder.AppendLine();
         builder.AppendLine(
@@ -643,6 +1064,8 @@ public sealed class AssistantOrchestrator
             "- Cuando tengas suficiente información, deja toolCalls vacío y escribe la respuesta en answer.");
         builder.AppendLine(
             "- Usa únicamente las herramientas listadas; no inventes datos.");
+        builder.AppendLine(
+            "- Para una acción, llama la herramienta con sus argumentos: el sistema pedirá confirmación al usuario. Nunca digas que ya se ejecutó.");
 
         builder.AppendLine();
         builder.AppendLine(
@@ -656,7 +1079,9 @@ public sealed class AssistantOrchestrator
         builder.AppendLine(
             "- Nunca inventes dispositivos, tickets, políticas, inventario o infraestructura.");
         builder.AppendLine(
-            "- Nunca afirmes haber ejecutado una acción; el asistente solo consulta información.");
+            "- Nunca afirmes haber ejecutado una acción: solo se ejecuta cuando el usuario pulsa «Confirmar».");
+        builder.AppendLine(
+            "- No existen acciones destructivas (borrar, bloquear, restablecer, ejecutar scripts): indícale al usuario que las haga desde la pantalla correspondiente.");
         builder.AppendLine(
             "- Nunca solicites ni reveles contraseñas, tokens, claves API, secretos ni MFA.");
         builder.AppendLine(
@@ -669,6 +1094,27 @@ public sealed class AssistantOrchestrator
             "- Responde en español, de forma clara, profesional y breve.");
 
         return builder.ToString();
+    }
+
+    private static void AppendToolSection(
+        StringBuilder builder,
+        string heading,
+        IReadOnlyList<AssistantToolDescriptor> tools)
+    {
+        if (tools.Count == 0)
+        {
+            return;
+        }
+
+        builder.AppendLine();
+        builder.AppendLine(
+            heading);
+
+        foreach (var tool in tools)
+        {
+            builder.AppendLine(
+                $"- {tool.Name}: {tool.Description}");
+        }
     }
 
     private string BuildTitle(

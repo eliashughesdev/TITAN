@@ -25,7 +25,8 @@ public sealed class AutomationOverviewTool
             new[]
             {
                 AutomationPermissions.View
-            });
+            },
+            AssistantToolModules.Automation);
 
     public override async Task<AssistantToolResult> ExecuteAsync(
         AssistantToolContext context,

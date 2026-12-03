@@ -11,6 +11,8 @@ import {
   AlertCircle,
   ArrowLeft,
   Bot,
+  Check,
+  Lock,
   History,
   Plus,
   RefreshCw,
@@ -26,9 +28,11 @@ import {
 import {
   describeTitanFailure,
   titanAssistantApi,
+  toolAppliesTo,
   toolKindOf,
   type TitanCapabilities,
   type TitanConversationSummary,
+  type TitanPendingAction,
   type TitanToolInvocation,
 } from '../api/titanAssistantApi'
 import {
@@ -44,6 +48,13 @@ type Connection =
   | 'offline'
   | 'forbidden'
 
+type PendingState =
+  | 'waiting'
+  | 'running'
+  | 'done'
+  | 'failed'
+  | 'cancelled'
+
 interface ChatLine {
   id: number
   role: 'user' | 'assistant'
@@ -51,6 +62,10 @@ interface ChatLine {
   invocations?: TitanToolInvocation[]
   cancelled?: boolean
   failed?: boolean
+  /** Aviso del sistema (por ejemplo, cambio de módulo). */
+  notice?: boolean
+  pendingAction?: TitanPendingAction
+  pendingState?: PendingState
 }
 
 interface Props {
@@ -65,11 +80,19 @@ function prettyModule(module: string): string {
 
 function MessageLine({
   line,
+  onResolve,
 }: {
   line: ChatLine
+  onResolve?: (
+    line: ChatLine,
+    confirm: boolean,
+  ) => void
 }) {
   const invocations =
     line.invocations ?? []
+
+  const pending = line.pendingAction
+  const busy = line.pendingState === 'running'
 
   return (
     <div
@@ -81,9 +104,67 @@ function MessageLine({
           : '')
       }
     >
-      <div className="titan-agent-chat__bubble">
+      <div
+        className={
+          'titan-agent-chat__bubble' +
+          (line.notice
+            ? ' titan-agent-chat__bubble--notice'
+            : '')
+        }
+      >
         {line.content}
       </div>
+
+      {pending && (
+        <div
+          className="titan-agent-chat__action"
+          role="group"
+          aria-label={`Acción propuesta: ${pending.title}`}
+        >
+          <strong>{pending.title}</strong>
+          <span>{pending.summary}</span>
+
+          {(line.pendingState === 'waiting' ||
+            busy) && (
+            <div className="titan-agent-chat__action-buttons">
+              <button
+                type="button"
+                className="titan-agent-chat__action-confirm"
+                disabled={busy}
+                onClick={() => onResolve?.(line, true)}
+              >
+                <Check size={13} />
+                {busy ? 'Ejecutando…' : 'Confirmar'}
+              </button>
+              <button
+                type="button"
+                className="titan-agent-chat__action-cancel"
+                disabled={busy}
+                onClick={() => onResolve?.(line, false)}
+              >
+                <X size={13} />
+                Cancelar
+              </button>
+            </div>
+          )}
+
+          {line.pendingState === 'done' && (
+            <span className="titan-agent-chat__action-state">
+              Ejecutada
+            </span>
+          )}
+          {line.pendingState === 'cancelled' && (
+            <span className="titan-agent-chat__action-state">
+              Descartada
+            </span>
+          )}
+          {line.pendingState === 'failed' && (
+            <span className="titan-agent-chat__action-state titan-agent-chat__action-state--failed">
+              No se ejecutó
+            </span>
+          )}
+        </div>
+      )}
 
       {invocations.length > 0 && (
         <div className="titan-agent-chat__invocations">
@@ -113,9 +194,11 @@ function MessageLine({
         </span>
       )}
 
-      <span className="titan-agent-chat__message-meta">
-        {line.role === 'user' ? 'Tú' : 'Titan'}
-      </span>
+      {!line.notice && (
+        <span className="titan-agent-chat__message-meta">
+          {line.role === 'user' ? 'Tú' : 'Titan'}
+        </span>
+      )}
     </div>
   )
 }
@@ -164,7 +247,11 @@ export function TitanAgentChatPanel({
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
 
   const firstName = user?.firstName ?? 'usuario'
-  const moduleName = prettyModule(page.module)
+  const moduleInfo = capabilities?.module ?? null
+  const moduleName =
+    moduleInfo?.title ?? prettyModule(page.module)
+  const moduleKey = moduleInfo?.key ?? page.module
+  const previousModule = useRef<string | null>(null)
 
   const clearAvatarTimer = useCallback(() => {
     if (avatarTimer.current !== null) {
@@ -194,7 +281,10 @@ export function TitanAgentChatPanel({
   const loadCapabilities = useCallback(async () => {
     try {
       const caps =
-        await titanAssistantApi.getCapabilities()
+        await titanAssistantApi.getCapabilities({
+          module: page.module,
+          workspace: activeWorkspaceId,
+        })
 
       if (!mounted.current) return
 
@@ -222,7 +312,7 @@ export function TitanAgentChatPanel({
       )
       setConnectionError(failure.message)
     }
-  }, [])
+  }, [page.module, activeWorkspaceId])
 
   const retry = useCallback(() => {
     setConnection('connecting')
@@ -233,7 +323,6 @@ export function TitanAgentChatPanel({
   useEffect(() => {
     mounted.current = true
     inputRef.current?.focus()
-    void loadCapabilities()
 
     return () => {
       mounted.current = false
@@ -241,11 +330,13 @@ export function TitanAgentChatPanel({
       clearAvatarTimer()
       clearMessage()
     }
-  }, [
-    loadCapabilities,
-    clearAvatarTimer,
-    clearMessage,
-  ])
+  }, [clearAvatarTimer, clearMessage])
+
+  // Cada vez que el usuario cambia de módulo, Titan vuelve a pedir
+  // al backend qué es ese módulo y qué puede hacer ahí con su rol.
+  useEffect(() => {
+    void loadCapabilities()
+  }, [loadCapabilities])
 
   useEffect(() => {
     endRef.current?.scrollIntoView({
@@ -272,11 +363,115 @@ export function TitanAgentChatPanel({
     [],
   )
 
+  // Aviso visible cuando cambia el módulo con una conversación
+  // abierta: deja claro dónde está Titan ahora.
+  useEffect(() => {
+    if (!moduleInfo) return
+
+    const previous = previousModule.current
+    previousModule.current = moduleInfo.key
+
+    if (
+      previous === null ||
+      previous === moduleInfo.key ||
+      lines.length === 0
+    ) {
+      return
+    }
+
+    addLine(
+      'assistant',
+      `Ahora estás en ${moduleInfo.title}. ${moduleInfo.purpose}`,
+      { notice: true },
+    )
+    // Solo reacciona al cambio de módulo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moduleInfo?.key])
+
+  const resolveAction = useCallback(
+    async (line: ChatLine, confirm: boolean) => {
+      const action = line.pendingAction
+      if (!action) return
+
+      const setState = (state: PendingState) =>
+        setLines((current) =>
+          current.map((item) =>
+            item.id === line.id
+              ? { ...item, pendingState: state }
+              : item,
+          ),
+        )
+
+      setState('running')
+      setError('')
+
+      const context = {
+        module: page.module,
+        workspace: activeWorkspaceId,
+        route: page.pathname,
+      }
+
+      try {
+        const outcome = confirm
+          ? await titanAssistantApi.confirmAction(
+              action.id,
+              context,
+            )
+          : await titanAssistantApi.cancelAction(
+              action.id,
+              context,
+            )
+
+        if (!mounted.current) return
+
+        setState(
+          !confirm
+            ? 'cancelled'
+            : outcome.success
+              ? 'done'
+              : 'failed',
+        )
+
+        addLine('assistant', outcome.message, {
+          failed: confirm && !outcome.success,
+          invocations: outcome.invocation
+            ? [outcome.invocation]
+            : undefined,
+        })
+
+        setAvatar(
+          confirm && outcome.success
+            ? 'success'
+            : confirm
+              ? 'warning'
+              : 'idle',
+          2400,
+        )
+      } catch (cause) {
+        if (!mounted.current) return
+
+        const failure = describeTitanFailure(cause)
+        setState('failed')
+        addLine('assistant', failure.message, {
+          failed: true,
+        })
+        setAvatar('error', 3000)
+      }
+    },
+    [
+      page.module,
+      page.pathname,
+      activeWorkspaceId,
+      addLine,
+      setAvatar,
+    ],
+  )
+
   const send = useCallback(
-    async (event?: FormEvent<HTMLFormElement>) => {
+    async (event?: FormEvent<HTMLFormElement>, preset?: string) => {
       event?.preventDefault()
 
-      const message = input.trim()
+      const message = (preset ?? input).trim()
 
       if (message.length < 2 || sending) return
 
@@ -316,6 +511,11 @@ export function TitanAgentChatPanel({
           {
             invocations: response.toolInvocations,
             cancelled: response.cancelled,
+            pendingAction:
+              response.pendingAction ?? undefined,
+            pendingState: response.pendingAction
+              ? 'waiting'
+              : undefined,
           },
         )
 
@@ -512,7 +712,25 @@ export function TitanAgentChatPanel({
               capabilities?.model || 'modelo activo'
             }`
 
-  const toolCount = capabilities?.tools.length ?? 0
+  const moduleUnavailable =
+    moduleInfo !== null && !moduleInfo.available
+
+  // Solo lo que corresponde al módulo actual: así Titan no aparenta
+  // estar en mesa de ayuda cuando el usuario está en otro módulo.
+  const moduleTools = (capabilities?.tools ?? []).filter(
+    (tool) => toolAppliesTo(tool, moduleKey),
+  )
+  const moduleReads = moduleTools.filter(
+    (tool) => toolKindOf(tool.kind) === 'read',
+  )
+  const moduleActions = moduleTools.filter(
+    (tool) => toolKindOf(tool.kind) === 'action',
+  )
+  const moduleDenied = (
+    capabilities?.unauthorizedTools ?? []
+  ).filter((tool) => toolAppliesTo(tool, moduleKey))
+
+  const toolCount = moduleTools.length
 
   return createPortal(
     <section
@@ -582,7 +800,9 @@ export function TitanAgentChatPanel({
         {toolCount > 0 && (
           <span className="titan-agent-chat__status-tools">
             <ShieldCheck size={12} />
-            {toolCount} consultas
+            {moduleReads.length} consultas
+            {moduleActions.length > 0 &&
+              ` · ${moduleActions.length} acciones`}
           </span>
         )}
       </div>
@@ -690,9 +910,89 @@ export function TitanAgentChatPanel({
               <div className="titan-agent-chat__empty">
                 <Sparkles size={16} />
                 <div>
-                  Hola, {firstName}. Puedo consultar
-                  información autorizada para tu cuenta
-                  en el módulo {moduleName}.
+                  <p>
+                    Hola, {firstName}. Estás en{' '}
+                    <strong>{moduleName}</strong>
+                    {moduleInfo?.purpose
+                      ? `: ${moduleInfo.purpose}`
+                      : '.'}
+                  </p>
+
+                  {moduleUnavailable ? (
+                    <p>
+                      Titan no atiende este módulo.
+                    </p>
+                  ) : (
+                    <>
+                      {(moduleReads.length > 0 ||
+                        moduleActions.length > 0) && (
+                        <p>
+                          Aquí puedo:{' '}
+                          {[
+                            ...moduleReads,
+                            ...moduleActions,
+                          ]
+                            .map((tool) =>
+                              toolKindOf(tool.kind) ===
+                              'action'
+                                ? `${tool.title.toLowerCase()} (con tu confirmación)`
+                                : tool.title.toLowerCase(),
+                            )
+                            .join(' · ')}
+                          .
+                        </p>
+                      )}
+
+                      {moduleReads.length === 0 &&
+                        moduleActions.length === 0 && (
+                          <p>
+                            En este módulo puedo orientarte
+                            sobre cómo usar la pantalla.
+                          </p>
+                        )}
+
+                      {moduleDenied.length > 0 && (
+                        <p className="titan-agent-chat__denied">
+                          <Lock size={11} /> Tu rol no
+                          permite:{' '}
+                          {moduleDenied
+                            .map((tool) =>
+                              tool.title.toLowerCase(),
+                            )
+                            .join(' · ')}
+                          .
+                        </p>
+                      )}
+
+                      {(moduleInfo?.suggestions ?? [])
+                        .length > 0 && (
+                        <div
+                          className="titan-agent-chat__suggestions"
+                          aria-label="Sugerencias"
+                        >
+                          {moduleInfo?.suggestions.map(
+                            (suggestion) => (
+                              <button
+                                key={suggestion}
+                                type="button"
+                                disabled={
+                                  connection !== 'online'
+                                }
+                                onClick={() =>
+                                  void send(
+                                    undefined,
+                                    suggestion,
+                                  )
+                                }
+                              >
+                                {suggestion}
+                              </button>
+                            ),
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )}
                 </div>
               </div>
             )}
@@ -701,6 +1001,9 @@ export function TitanAgentChatPanel({
               <MessageLine
                 key={line.id}
                 line={line}
+                onResolve={(target, confirm) =>
+                  void resolveAction(target, confirm)
+                }
               />
             ))}
 
@@ -733,9 +1036,9 @@ export function TitanAgentChatPanel({
           {toolCount > 0 && (
             <div
               className="titan-agent-chat__tools"
-              aria-label="Consultas autorizadas"
+              aria-label={`Lo que Titan puede hacer en ${moduleName}`}
             >
-              {capabilities?.tools.map((tool) => (
+              {moduleTools.map((tool) => (
                 <span
                   key={tool.name}
                   className={
@@ -746,6 +1049,9 @@ export function TitanAgentChatPanel({
                   }
                   title={tool.description}
                 >
+                  {toolKindOf(tool.kind) === 'action' && (
+                    <ShieldCheck size={10} aria-hidden="true" />
+                  )}
                   {tool.title}
                 </span>
               ))}
@@ -767,7 +1073,12 @@ export function TitanAgentChatPanel({
               onKeyDown={handleInputKeyDown}
               maxLength={1500}
               rows={1}
-              placeholder="Escribe tu consulta…"
+              disabled={moduleUnavailable}
+              placeholder={
+                moduleUnavailable
+                  ? 'Titan no atiende este módulo'
+                  : `Pregúntame sobre ${moduleName}…`
+              }
             />
 
             {sending ? (
@@ -793,7 +1104,8 @@ export function TitanAgentChatPanel({
 
           <div className="titan-agent-chat__hint">
             Enter para enviar · Shift + Enter para nueva
-            línea · Solo consultas autorizadas
+            línea · Las acciones siempre piden tu
+            confirmación
           </div>
         </>
       )}

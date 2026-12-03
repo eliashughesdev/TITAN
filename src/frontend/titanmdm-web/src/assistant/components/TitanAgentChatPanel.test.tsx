@@ -20,6 +20,10 @@ import type {
 const contextMocks = vi.hoisted(() => ({
   setAnimation: vi.fn(),
   clearMessage: vi.fn(),
+  page: {
+    pathname: '/devices',
+    module: 'devices',
+  },
 }))
 
 vi.mock('../context/TitanAssistantContext', () => ({
@@ -34,10 +38,7 @@ vi.mock('../context/TitanAssistantContext', () => ({
       roles: ['Operator'],
       permissions: ['devices.inventory.view'],
     },
-    page: {
-      pathname: '/devices',
-      module: 'devices',
-    },
+    page: contextMocks.page,
     preferences: {
       reducedMotion: false,
     },
@@ -62,6 +63,8 @@ vi.mock('../api/titanAssistantApi', async (
       listConversations: vi.fn(),
       getConversation: vi.fn(),
       deleteConversation: vi.fn(),
+      confirmAction: vi.fn(),
+      cancelAction: vi.fn(),
     },
   }
 })
@@ -126,6 +129,11 @@ function renderPanel() {
 describe('TitanAgentChatPanel', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+
+    contextMocks.page = {
+      pathname: '/devices',
+      module: 'devices',
+    }
 
     Element.prototype.scrollIntoView =
       vi.fn() as unknown as typeof Element.prototype.scrollIntoView
@@ -298,5 +306,295 @@ describe('TitanAgentChatPanel', () => {
     expect(
       await screen.findByText('Consulta cancelada.'),
     ).toBeInTheDocument()
+  })
+
+  describe('Titan por módulo', () => {
+    const inventoryCapabilities: TitanCapabilities = {
+      ...onlineCapabilities,
+      tools: [
+        {
+          name: 'helpdesk.overview',
+          title: 'Resumen de mesa de ayuda',
+          description: 'Tickets',
+          kind: 0,
+          requiredPermissions: [],
+          modules: ['helpdesk', 'dashboard'],
+        },
+        {
+          name: 'devices.list',
+          title: 'Listar dispositivos',
+          description: 'Equipos',
+          kind: 0,
+          requiredPermissions: [],
+          modules: ['devices'],
+        },
+      ],
+      module: {
+        key: 'inventory',
+        title: 'Inventario',
+        purpose: 'Inventario de activos.',
+        available: true,
+        guide: [],
+        suggestions: ['¿Qué puedo hacer en inventario?'],
+      },
+      unauthorizedTools: [],
+    }
+
+    it('pide las capacidades del módulo actual y lo nombra', async () => {
+      contextMocks.page = {
+        pathname: '/inventory',
+        module: 'inventory',
+      }
+
+      vi.mocked(
+        titanAssistantApi.getCapabilities,
+      ).mockResolvedValue(inventoryCapabilities)
+
+      renderPanel()
+
+      expect(
+        await screen.findByText('Inventario', {
+          selector: 'strong',
+        }),
+      ).toBeInTheDocument()
+
+      expect(
+        titanAssistantApi.getCapabilities,
+      ).toHaveBeenCalledWith({
+        module: 'inventory',
+        workspace: null,
+      })
+
+      // En inventario no aparecen consultas de mesa de ayuda.
+      expect(
+        screen.queryByText('Resumen de mesa de ayuda'),
+      ).not.toBeInTheDocument()
+      expect(
+        screen.queryByText('Listar dispositivos'),
+      ).not.toBeInTheDocument()
+      expect(
+        screen.getByText(/orientarte sobre cómo usar la pantalla/),
+      ).toBeInTheDocument()
+    })
+
+    it('muestra lo que el rol no permite y las sugerencias del módulo', async () => {
+      vi.mocked(
+        titanAssistantApi.getCapabilities,
+      ).mockResolvedValue({
+        ...onlineCapabilities,
+        tools: [
+          {
+            name: 'devices.list',
+            title: 'Listar dispositivos',
+            description: 'Equipos',
+            kind: 0,
+            requiredPermissions: [],
+            modules: ['devices'],
+          },
+        ],
+        unauthorizedTools: [
+          {
+            name: 'devices.send_command',
+            title: 'Enviar comando seguro a un equipo',
+            description: 'Comandos',
+            kind: 1,
+            requiredPermissions: ['devices.commands.edit'],
+            modules: ['devices'],
+          },
+        ],
+        module: {
+          key: 'devices',
+          title: 'Dispositivos',
+          purpose: 'Listado de equipos.',
+          available: true,
+          guide: [],
+          suggestions: ['¿Qué equipos están desconectados?'],
+        },
+      })
+
+      vi.mocked(
+        titanAssistantApi.sendMessage,
+      ).mockResolvedValue(successfulTurn)
+
+      renderPanel()
+
+      expect(
+        await screen.findByText(/Tu rol no\s+permite/),
+      ).toHaveTextContent('enviar comando seguro a un equipo')
+
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: '¿Qué equipos están desconectados?',
+        }),
+      )
+
+      await waitFor(() => {
+        expect(
+          titanAssistantApi.sendMessage,
+        ).toHaveBeenCalledWith(
+          expect.objectContaining({
+            message: '¿Qué equipos están desconectados?',
+            module: 'devices',
+          }),
+          expect.any(AbortSignal),
+        )
+      })
+    })
+
+    it('no ofrece conversación en un módulo que Titan no atiende', async () => {
+      vi.mocked(
+        titanAssistantApi.getCapabilities,
+      ).mockResolvedValue({
+        ...onlineCapabilities,
+        module: {
+          key: 'ponches',
+          title: 'Ponches',
+          purpose: 'Atiende Fiorella.',
+          available: false,
+          guide: [],
+          suggestions: [],
+        },
+      })
+
+      renderPanel()
+
+      expect(
+        await screen.findByText('Titan no atiende este módulo.'),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByLabelText('Mensaje para Titan'),
+      ).toBeDisabled()
+    })
+  })
+
+  describe('acciones con confirmación', () => {
+    const pendingTurn: TitanTurnResponse = {
+      ...successfulTurn,
+      answer: 'Necesito tu confirmación para Comprobar conexión (ping) en CK65.',
+      toolInvocations: [],
+      pendingAction: {
+        id: 'act-1',
+        tool: 'devices.send_command',
+        title: 'Enviar comando seguro a un equipo',
+        summary: 'Comprobar conexión (ping) en CK65 (serie S1, Android)',
+        expiresAtUtc: '2026-12-03T12:05:00Z',
+      },
+    }
+
+    async function askForAction() {
+      vi.mocked(
+        titanAssistantApi.getCapabilities,
+      ).mockResolvedValue(onlineCapabilities)
+      vi.mocked(
+        titanAssistantApi.sendMessage,
+      ).mockResolvedValue(pendingTurn)
+
+      renderPanel()
+      await screen.findByText(/OpenRouter ·/)
+
+      fireEvent.change(
+        screen.getByLabelText('Mensaje para Titan'),
+        { target: { value: 'haz ping a la CK65' } },
+      )
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Enviar mensaje' }),
+      )
+
+      return screen.findByRole('group', {
+        name: /Acción propuesta/,
+      })
+    }
+
+    it('no ejecuta nada hasta que el usuario confirma', async () => {
+      vi.mocked(
+        titanAssistantApi.confirmAction,
+      ).mockResolvedValue({
+        success: true,
+        message: 'Listo: comando enviado a CK65.',
+        invocation: {
+          tool: 'devices.send_command',
+          kind: 'Action',
+          startedAtUtc: '2026-12-03T12:00:00Z',
+          durationMs: 9,
+          success: true,
+        },
+      })
+
+      const card = await askForAction()
+
+      expect(card).toHaveTextContent('serie S1')
+      expect(titanAssistantApi.confirmAction).not.toHaveBeenCalled()
+
+      fireEvent.click(
+        screen.getByRole('button', { name: /Confirmar/ }),
+      )
+
+      expect(
+        await screen.findByText('Listo: comando enviado a CK65.'),
+      ).toBeInTheDocument()
+
+      expect(
+        titanAssistantApi.confirmAction,
+      ).toHaveBeenCalledWith('act-1', {
+        module: 'devices',
+        workspace: null,
+        route: '/devices',
+      })
+      expect(screen.getByText('Ejecutada')).toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: /Confirmar/ }),
+      ).not.toBeInTheDocument()
+    })
+
+    it('cancelar descarta la acción sin ejecutarla', async () => {
+      vi.mocked(
+        titanAssistantApi.cancelAction,
+      ).mockResolvedValue({
+        success: true,
+        message: 'Acción cancelada.',
+        errorCode: 'cancelled',
+      })
+
+      await askForAction()
+
+      fireEvent.click(
+        screen.getByRole('button', { name: /Cancelar$/ }),
+      )
+
+      expect(
+        await screen.findByText('Descartada'),
+      ).toBeInTheDocument()
+      expect(titanAssistantApi.confirmAction).not.toHaveBeenCalled()
+      expect(titanAssistantApi.cancelAction).toHaveBeenCalledWith(
+        'act-1',
+        expect.objectContaining({ module: 'devices' }),
+      )
+    })
+
+    it('si la acción ya venció lo informa como fallida', async () => {
+      vi.mocked(
+        titanAssistantApi.confirmAction,
+      ).mockRejectedValue(
+        axiosError({
+          response: {
+            status: 404,
+            data: { message: 'La acción ya no está disponible.' },
+          },
+        }),
+      )
+
+      await askForAction()
+
+      fireEvent.click(
+        screen.getByRole('button', { name: /Confirmar/ }),
+      )
+
+      expect(
+        await screen.findByText('No se ejecutó'),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText('La acción ya no está disponible.'),
+      ).toBeInTheDocument()
+    })
   })
 })

@@ -10,6 +10,7 @@ import {
 import { useLocation } from 'react-router-dom'
 
 import { useAuth } from '../../auth/AuthContext'
+import { resolvePageContext } from '../config/titanPageModule'
 
 export type TitanAnimationState =
   | 'idle'
@@ -76,6 +77,15 @@ export interface TitanPageContext {
     | 'users'
     | 'roles'
     | 'settings'
+    | 'sites'
+    | 'ai-settings'
+    | 'helpdesk'
+    | 'my-support'
+    | 'inventory'
+    | 'ponches'
+    | 'android-launcher'
+    | 'android-control'
+    | 'fleet-map'
     | 'unknown'
 
   entityType?:
@@ -271,152 +281,6 @@ const priorityWeight:
   user: 40,
 
   critical: 50,
-}
-
-function resolvePageContext(
-  pathname: string,
-): TitanPageContext {
-  const segments =
-    pathname
-      .split('/')
-      .filter(Boolean)
-
-  if (segments.length === 0) {
-    return {
-      pathname,
-      module: 'dashboard',
-    }
-  }
-
-  const [module, entityId] =
-    segments
-
-  switch (module) {
-    case 'dashboard':
-      return {
-        pathname,
-        module: 'dashboard',
-      }
-
-    case 'devices':
-      return entityId
-        ? {
-            pathname,
-            module: 'device-detail',
-            entityType: 'device',
-            entityId,
-          }
-        : {
-            pathname,
-            module: 'devices',
-          }
-
-    case 'groups':
-      return {
-        pathname,
-        module: 'groups',
-      }
-
-    case 'enrollment':
-      return {
-        pathname,
-        module: 'enrollment',
-      }
-
-    case 'policies':
-      return entityId
-        ? {
-            pathname,
-            module: 'policy-editor',
-            entityType: 'policy',
-            entityId:
-              entityId === 'new'
-                ? undefined
-                : entityId,
-          }
-        : {
-            pathname,
-            module: 'policies',
-          }
-
-    case 'apps':
-      return {
-        pathname,
-        module: 'apps',
-      }
-
-    case 'security':
-      return {
-        pathname,
-        module: 'security',
-      }
-
-    case 'compliance':
-      return {
-        pathname,
-        module: 'compliance',
-      }
-
-    case 'kiosk':
-      return {
-        pathname,
-        module: 'kiosk',
-      }
-
-    case 'geofencing':
-      return {
-        pathname,
-        module: 'geofencing',
-      }
-
-    case 'automation':
-      return {
-        pathname,
-        module: 'automation',
-      }
-
-    case 'remote':
-      return {
-        pathname,
-        module: 'remote',
-      }
-
-    case 'reports':
-      return {
-        pathname,
-        module: 'reports',
-      }
-
-    case 'audit':
-      return {
-        pathname,
-        module: 'audit',
-      }
-
-    case 'users':
-      return {
-        pathname,
-        module: 'users',
-      }
-
-    case 'roles':
-      return {
-        pathname,
-        module: 'roles',
-      }
-
-    case 'settings':
-      return {
-        pathname,
-        module: 'settings',
-      }
-
-    default:
-      return {
-        pathname,
-        module: 'unknown',
-      }
-  }
 }
 
 function loadPreferences():

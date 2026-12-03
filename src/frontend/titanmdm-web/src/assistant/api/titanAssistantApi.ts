@@ -11,8 +11,20 @@ export interface TitanToolDescriptor {
   name: string
   title: string
   description: string
-  kind: number
+  kind: number | string
   requiredPermissions: string[]
+  /** Módulos donde aplica; vacío o ausente = general. */
+  modules?: string[] | null
+}
+
+/** Módulo actual tal como lo conoce Titan (backend). */
+export interface TitanModuleInfo {
+  key: string
+  title: string
+  purpose: string
+  available: boolean
+  guide: string[]
+  suggestions: string[]
 }
 
 export interface TitanCapabilities {
@@ -21,6 +33,31 @@ export interface TitanCapabilities {
   provider: string
   model: string
   tools: TitanToolDescriptor[]
+  module?: TitanModuleInfo | null
+  /** Lo que el rol del usuario no puede usar. */
+  unauthorizedTools?: TitanToolDescriptor[]
+}
+
+/** Acción propuesta por Titan que espera confirmación. */
+export interface TitanPendingAction {
+  id: string
+  tool: string
+  title: string
+  summary: string
+  expiresAtUtc: string
+}
+
+export interface TitanActionOutcome {
+  success: boolean
+  message: string
+  errorCode?: string | null
+  invocation?: TitanToolInvocation | null
+}
+
+export interface TitanContextRequest {
+  module?: string | null
+  workspace?: string | null
+  route?: string | null
 }
 
 export interface TitanProviderStatus {
@@ -59,6 +96,7 @@ export interface TitanTurnResponse {
   toolInvocations: TitanToolInvocation[]
   availableTools: string[]
   cancelled: boolean
+  pendingAction?: TitanPendingAction | null
 }
 
 export interface TitanConversationSummary {
@@ -110,6 +148,38 @@ export function toolKindOf(
   return 'read'
 }
 
+/** Verdadero si la herramienta aplica al módulo (o es general). */
+export function toolAppliesTo(
+  tool: TitanToolDescriptor,
+  module: string | null | undefined,
+): boolean {
+  const modules = tool.modules ?? []
+
+  if (modules.length === 0) {
+    return true
+  }
+
+  return (
+    !!module &&
+    modules.some(
+      (item) =>
+        item.toLowerCase() === module.toLowerCase(),
+    )
+  )
+}
+
+/** Herramientas propias del módulo (sin las generales). */
+export function moduleToolsOf(
+  tools: TitanToolDescriptor[],
+  module: string | null | undefined,
+): TitanToolDescriptor[] {
+  return tools.filter(
+    (tool) =>
+      (tool.modules ?? []).length > 0 &&
+      toolAppliesTo(tool, module),
+  )
+}
+
 /**
  * Cliente tipado de la superficie real del asistente
  * empresarial (`/api/titan-assistant`). El backend es la
@@ -132,18 +202,59 @@ export const titanAssistantApi = {
     }
   },
 
-  async getCapabilities(): Promise<TitanCapabilities> {
+  async getCapabilities(
+    context?: TitanContextRequest,
+  ): Promise<TitanCapabilities> {
+    const params: Record<string, string> = {}
+
+    if (context?.module) params.module = context.module
+    if (context?.workspace) params.workspace = context.workspace
+
     const { data } =
-      await apiClient.get<TitanCapabilities>(
-        '/titan-assistant/capabilities',
-      )
+      Object.keys(params).length > 0
+        ? await apiClient.get<TitanCapabilities>(
+            '/titan-assistant/capabilities',
+            { params },
+          )
+        : await apiClient.get<TitanCapabilities>(
+            '/titan-assistant/capabilities',
+          )
 
     return {
       ...data,
       provider: data.provider ?? 'none',
       model: data.model ?? '',
       tools: data.tools ?? [],
+      module: data.module ?? null,
+      unauthorizedTools: data.unauthorizedTools ?? [],
     }
+  },
+
+  /** Ejecuta una acción propuesta (el backend revalida todo). */
+  async confirmAction(
+    actionId: string,
+    context?: TitanContextRequest,
+  ): Promise<TitanActionOutcome> {
+    const { data } =
+      await apiClient.post<TitanActionOutcome>(
+        `/titan-assistant/actions/${actionId}/confirm`,
+        context ?? {},
+      )
+
+    return data
+  },
+
+  async cancelAction(
+    actionId: string,
+    context?: TitanContextRequest,
+  ): Promise<TitanActionOutcome> {
+    const { data } =
+      await apiClient.post<TitanActionOutcome>(
+        `/titan-assistant/actions/${actionId}/cancel`,
+        context ?? {},
+      )
+
+    return data
   },
 
   async sendMessage(
@@ -164,6 +275,7 @@ export const titanAssistantApi = {
       availableTools:
         data.availableTools ?? [],
       cancelled: Boolean(data.cancelled),
+      pendingAction: data.pendingAction ?? null,
     }
   },
 
@@ -273,6 +385,14 @@ export function describeTitanFailure(
         message:
           detail ??
           'Tu cuenta no tiene habilitado el asistente o le falta el permiso requerido.',
+      }
+
+    case 404:
+      return {
+        kind: 'validation',
+        message:
+          detail ??
+          'La acción ya no está disponible.',
       }
 
     case 400:

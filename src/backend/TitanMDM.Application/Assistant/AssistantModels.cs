@@ -73,7 +73,26 @@ public sealed record AssistantToolDescriptor(
     string Title,
     string Description,
     AssistantToolKind Kind,
-    IReadOnlyList<string> RequiredPermissions);
+    IReadOnlyList<string> RequiredPermissions,
+    IReadOnlyList<string>? Modules = null)
+{
+    /// <summary>
+    /// Verdadero si la herramienta pertenece al módulo indicado.
+    /// Sin módulos declarados es general (aplica en todos).
+    /// </summary>
+    public bool AppliesTo(string? module)
+    {
+        if (Modules is null || Modules.Count == 0)
+        {
+            return true;
+        }
+
+        return module is not null &&
+            Modules.Contains(
+                module,
+                StringComparer.OrdinalIgnoreCase);
+    }
+}
 
 /// <summary>
 /// Resultado de ejecutar una herramienta. <see cref="DataJson"/>
@@ -156,7 +175,50 @@ public sealed record AssistantTurnResponse(
     string Model,
     IReadOnlyList<AssistantToolInvocation> ToolInvocations,
     IReadOnlyList<string> AvailableTools,
-    bool Cancelled = false);
+    bool Cancelled = false,
+    AssistantPendingAction? PendingAction = null);
+
+/// <summary>
+/// Acción propuesta por el asistente que todavía NO se ejecutó.
+/// Solo se ejecuta si el usuario la confirma explícitamente
+/// (POST actions/{id}/confirm) dentro de su vigencia.
+/// </summary>
+public sealed record AssistantPendingAction(
+    Guid Id,
+    string Tool,
+    string Title,
+    string Summary,
+    DateTime ExpiresAtUtc);
+
+/// <summary>
+/// Validación previa de una acción: resumen legible para el
+/// usuario y argumentos normalizados que se ejecutarán.
+/// </summary>
+public sealed record AssistantActionPreview(
+    bool Success,
+    string Summary,
+    string? ArgumentsJson = null,
+    string? ErrorCode = null)
+{
+    public static AssistantActionPreview Ready(
+        string summary,
+        string argumentsJson) =>
+        new(true, summary, argumentsJson);
+
+    public static AssistantActionPreview Fail(
+        string errorCode,
+        string message) =>
+        new(false, message, null, errorCode);
+}
+
+/// <summary>
+/// Resultado de confirmar o cancelar una acción pendiente.
+/// </summary>
+public sealed record AssistantActionOutcome(
+    bool Success,
+    string Message,
+    string? ErrorCode = null,
+    AssistantToolInvocation? Invocation = null);
 
 public sealed record AssistantProviderMessage(
     string Role,
@@ -189,4 +251,18 @@ public sealed record AssistantCapabilities(
     bool Available,
     string Provider,
     string Model,
-    IReadOnlyList<AssistantToolDescriptor> Tools);
+    IReadOnlyList<AssistantToolDescriptor> Tools,
+    AssistantModuleInfo? Module = null,
+    IReadOnlyList<AssistantToolDescriptor>? UnauthorizedTools = null);
+
+/// <summary>
+/// Módulo en el que está el usuario, tal como lo conoce Titan:
+/// qué es, qué se hace ahí y si Titan atiende en él.
+/// </summary>
+public sealed record AssistantModuleInfo(
+    string Key,
+    string Title,
+    string Purpose,
+    bool Available,
+    IReadOnlyList<string> Guide,
+    IReadOnlyList<string> Suggestions);
