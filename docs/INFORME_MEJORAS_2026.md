@@ -95,22 +95,22 @@ El mayor valor no está en reescribir, sino en **cerrar brechas de seguridad ope
 
 | # | Hallazgo | Evidencia | Impacto | Corrección segura |
 |---|---|---|---|---|
-| 1 | **Sin rate limiting ni bloqueo de cuenta en login** | `AddRateLimiter`/`UseRateLimiter` = 0; `AuthenticationService.LoginAsync` no registra intentos fallidos | Fuerza bruta / credential stuffing contra `/api/auth/login` | Añadir `AddRateLimiter` (fixed/sliding window por IP+usuario) + lockout exponencial + auditoría de fallos. **Sin tocar el flujo de login exitoso ni los usuarios existentes**; solo se añade contador y política. |
-| 2 | **Migración y seed automáticos en producción** | `appsettings.Production.json`: `AutoMigrate=true`, `SeedOnStartup=true` | Migraciones en arranque, riesgo multi‑instancia, seed accidental | Poner `AutoMigrate=false` y `SeedOnStartup=false` en producción; ejecutar migraciones como paso explícito del despliegue con backup previo. **No cambia el esquema ni los datos**; solo el momento de aplicación. |
-| 3 | **Dependencia `xlsx@0.18.5` vulnerable** | `package.json` | Prototype pollution / ReDoS conocidos (CVE‑2023‑30533, CVE‑2024‑22363) | Actualizar/eliminar `xlsx`; ya existe `exceljs`. **Validar exportaciones existentes** (misma salida) antes de retirar la librería. |
-| 4 | **Tokens JWT en `sessionStorage` sin CSP** | `auth/tokenStorage.ts`; `Content-Security-Policy` = 0 | Robo de token vía XSS | Cookies `HttpOnly`+`SameSite`+CSRF **o** CSP estricta con nonces. **Fase 1:** añadir CSP (no rompe login). **Fase 2:** migrar almacenamiento con coexistencia temporal. |
+| 1 | ✅ **Sin rate limiting ni bloqueo de cuenta en login** | `AddRateLimiter`/`UseRateLimiter` = 0; `AuthenticationService.LoginAsync` no registra intentos fallidos | Fuerza bruta / credential stuffing contra `/api/auth/login` | Añadir `AddRateLimiter` (fixed/sliding window por IP+usuario) + lockout exponencial + auditoría de fallos. **Sin tocar el flujo de login exitoso ni los usuarios existentes**; solo se añade contador y política. |
+| 2 | ✅ (mitigado) **Migración y seed automáticos en producción** | `appsettings.Production.json`: `AutoMigrate=true`, `SeedOnStartup=true` | Migraciones en arranque, riesgo multi‑instancia, seed accidental | Poner `AutoMigrate=false` y `SeedOnStartup=false` en producción; ejecutar migraciones como paso explícito del despliegue con backup previo. **No cambia el esquema ni los datos**; solo el momento de aplicación. |
+| 3 | ✅ **Dependencia `xlsx@0.18.5` vulnerable** | `package.json` | Prototype pollution / ReDoS conocidos (CVE‑2023‑30533, CVE‑2024‑22363) | Actualizar/eliminar `xlsx`; ya existe `exceljs`. **Validar exportaciones existentes** (misma salida) antes de retirar la librería. |
+| 4 | ✅ (fase 1) **Tokens JWT en `sessionStorage` sin CSP** | `auth/tokenStorage.ts`; `Content-Security-Policy` = 0 | Robo de token vía XSS | Cookies `HttpOnly`+`SameSite`+CSRF **o** CSP estricta con nonces. **Fase 1:** añadir CSP (no rompe login). **Fase 2:** migrar almacenamiento con coexistencia temporal. |
 
 ### P1 — Alto (deuda relevante / riesgo operativo)
 
 | # | Hallazgo | Evidencia | Corrección segura |
 |---|---|---|---|
-| 5 | **Sin manejo global de excepciones / ProblemDetails** | `UseExceptionHandler`=0, `AddProblemDetails`=0 | Middleware de errores + `ProblemDetails` + `correlationId`. **Mantener el formato actual** para endpoints que ya lo consumen; aplicar solo a errores no controlados. |
-| 6 | **Sync‑over‑async** en controlador | `InventoryController.cs:1256` (`ReadToEndAsync().Result`) | Convertir a `await` con `CancellationToken`. **Mismo comportamiento funcional**, sin deadlock. |
-| 7 | **Sin `ErrorBoundary` en React** | 0 usos; `App.tsx` | Añadir boundary global y por ruta que muestre fallback y permita reintentar. **No altera rutas ni datos**. |
-| 8 | **CI de frontend no ejecuta tests** | `frontend-ci.yml` solo lint+build | Añadir `npm test` + umbral de cobertura. **No cambia código de producción**. |
-| 9 | **Backend CI sin umbral de cobertura ni escaneo de vulnerabilidades** | `backend-ci.yml` | `dotnet test --collect` + `dotnet list package --vulnerable`. Solo pipeline. |
-| 10 | **Python sin lock de dependencias y con 1 test** | `requirements.txt` con rangos `>=`; 1 `test_*.py` para 14k LOC | `pip-compile`/`uv.lock` + `pip-audit` + suite real. **Fijar versiones actuales**, no actualizar a ciegas. |
-| 11 | **Sin backup/restore ni DR automatizados** | No hay scripts de backup en repo | Scripts SQL full/diff/log + restore probado. **Solo lectura/creación de backups**, nunca borrado. |
+| 5 | ✅ **Sin manejo global de excepciones / ProblemDetails** | `UseExceptionHandler`=0, `AddProblemDetails`=0 | Middleware de errores + `ProblemDetails` + `correlationId`. **Mantener el formato actual** para endpoints que ya lo consumen; aplicar solo a errores no controlados. |
+| 6 | ✅ **Sync‑over‑async** en controlador | `InventoryController.cs:1256` (`ReadToEndAsync().Result`) | Convertir a `await` con `CancellationToken`. **Mismo comportamiento funcional**, sin deadlock. |
+| 7 | ✅ **Sin `ErrorBoundary` en React** | 0 usos; `App.tsx` | Añadir boundary global y por ruta que muestre fallback y permita reintentar. **No altera rutas ni datos**. |
+| 8 | ✅ **CI de frontend no ejecuta tests** | `frontend-ci.yml` solo lint+build | Añadir `npm test` + umbral de cobertura. **No cambia código de producción**. |
+| 9 | ✅ **Backend CI sin umbral de cobertura ni escaneo de vulnerabilidades** | `backend-ci.yml` | `dotnet test --collect` + `dotnet list package --vulnerable`. Solo pipeline. |
+| 10 | ✅ **Python sin lock de dependencias y con 1 test** | `requirements.txt` con rangos `>=`; 1 `test_*.py` para 14k LOC | `pip-compile`/`uv.lock` + `pip-audit` + suite real. **Fijar versiones actuales**, no actualizar a ciegas. |
+| 11 | ✅ (parcial) **Sin backup/restore ni DR automatizados** | No hay scripts de backup en repo | Scripts SQL full/diff/log + restore probado. **Solo lectura/creación de backups**, nunca borrado. |
 | 12 | **Sin observabilidad estructurada** | Sin OpenTelemetry, sin `/metrics`, sin correlation IDs globales | OTel + logs estructurados + métricas. **Aditivo**, no altera respuestas. |
 | 13 | **Sin tokens de concurrencia** | `RowVersion`/`IsRowVersion` = 0 | Añadir `rowversion` en tickets, dispositivos, activos (lost updates). **Columna aditiva nullable**, sin cambios en datos existentes. |
 | 14 | **Controladores/servicios "Dios"** | `PonchesController` 50 KB, `InventoryController` 49 KB, `InventoryService` 59 KB, varios Helpdesk 40 KB+ | Extraer casos de uso/servicios con pruebas de caracterización. **Refactor sin cambio de contrato**. |
@@ -126,19 +126,19 @@ El mayor valor no está en reescribir, sino en **cerrar brechas de seguridad ope
 | 19 | Paginación no uniforme | 95 `Skip/Take` | Estandarizar paginación + proyección a DTO. **Parámetros opcionales** para no romper consumidores. |
 | 20 | Caché solo para Ponches | `IMemoryCache` solo en `PonchesQueryCache` | Cachear dashboard/catálogos con invalidación. **TTL corto y flag de desactivación**. |
 | 21 | Capa de datos frontend inconsistente | 27 archivos importan `axios` directo; `react-query` solo 22 usos | Migrar gradualmente a `apiClient` + hooks. **Mantener funciones actuales** durante la transición. |
-| 22 | Librerías de hoja de cálculo duplicadas | `xlsx` (415 KB) + `exceljs` (908 KB) | Elegir una. **Comparar salida de exportaciones** antes de retirar. |
+| 22 | ✅ Librerías de hoja de cálculo duplicadas | `xlsx` (415 KB) + `exceljs` (908 KB) | Elegir una. **Comparar salida de exportaciones** antes de retirar. |
 | 23 | Binario de 14 MB versionado | `deploy/app-debug.apk` | Mover a artefactos/release. **No afecta runtime**; solo higiene del repo. |
-| 24 | Sin `.editorconfig`/analyzers/`TreatWarningsAsErrors` | Ausente | `Directory.Build.props` + analyzers. **Adoptar por proyecto**, empezando por warnings no bloqueantes. |
-| 25 | Sin `global.json` (SDK no fijado) | Ausente | Fijar versión .NET. Solo build. |
+| 24 | ✅ (parcial) Sin `.editorconfig`/analyzers/`TreatWarningsAsErrors` | Ausente | `Directory.Build.props` + analyzers. **Adoptar por proyecto**, empezando por warnings no bloqueantes. |
+| 25 | ✅ Sin `global.json` (SDK no fijado) | Ausente | Fijar versión .NET. Solo build. |
 | 26 | Health solo verifica SQL | `Program.cs:634-780` | Health checks de Python, storage, SignalR, latencia SQL. **Aditivo** a endpoints actuales. |
 | 27 | Sin backplane de SignalR / lock distribuido | Instancia única por flag | Abstraer backplane y coordinación de workers. **Mantener modo actual por defecto**. |
 | 28 | CORS con `AllowAnyHeader/AllowAnyMethod` | `Program.cs:309-315` | Restringir a lo necesario. **Probar preflight** antes de aplicar. |
-| 29 | Claves Data Protection sin cifrar en reposo | `PersistKeysToFileSystem` | `ProtectKeysWithDpapi`/certificado. **Rotación planificada** para no invalidar sesiones. |
-| 30 | Auth de dispositivo sin límite de intentos | Controladores `Device*` | Rate limit + rotación de secreto. **No invalidar secretos activos**. |
+| 29 | ✅ Claves Data Protection sin cifrar en reposo | `PersistKeysToFileSystem` | `ProtectKeysWithDpapi`/certificado. **Rotación planificada** para no invalidar sesiones. |
+| 30 | ✅ (parcial) Auth de dispositivo sin límite de intentos | Controladores `Device*` | Rate limit + rotación de secreto. **No invalidar secretos activos**. |
 
 ### P3 — Bajo (estética / nice‑to‑have)
 
-- Documentos de auditoría en raíz (`auditoria.md`, `auditoria_titanmdm.md`, `planificacion.md`) → mover a `docs/`.
+- ✅ Documentos de auditoría en raíz (`auditoria.md`, `auditoria_titanmdm.md`, `planificacion.md`) → mover a `docs/`.
 - Strings en español hardcodeados; sin i18n.
 - Componentes de página muy grandes (`InventoryScreens.tsx` 93 KB, `PolicyEditorPage.tsx` 83 KB).
 - CSS monolítico (222 KB) sin división por ruta.
@@ -150,8 +150,8 @@ El mayor valor no está en reescribir, sino en **cerrar brechas de seguridad ope
 ## 4. Oportunidades por dominio
 
 ### 4.1 Backend / API
-- Middleware único de errores + `ProblemDetails` + `correlationId` en logs y respuestas.
-- `AddRateLimiter` con políticas: `auth`, `device`, `reports`, `remote`.
+- ✅ Middleware único de errores + `ProblemDetails` + `correlationId` en logs y respuestas.
+- ✅ (parcial: auth e inscripción) `AddRateLimiter` con políticas: `auth`, `device`, `reports`, `remote`.
 - `AddHealthChecks()` con tags `live`/`ready` y checks de dependencias.
 - `RequestTimeouts`, `MaxRequestBodySize` y límites de subida explícitos.
 - Proyecciones `Select(...)` a DTO en listados para evitar traer entidades completas.
@@ -170,12 +170,12 @@ El mayor valor no está en reescribir, sino en **cerrar brechas de seguridad ope
 - Estrategia de retención/archivado para `AuditEvents`, `DeviceLocations`, `GeofenceEvents`, `HelpdeskEmailMessages` (archivar, no borrar).
 
 ### 4.3 Frontend
-- `ErrorBoundary` global + por módulo.
+- ✅ `ErrorBoundary` global + por módulo.
 - Unificar en `apiClient` + `react-query`.
-- Tokens en cookies `HttpOnly` o CSP estricta.
-- Eliminar `xlsx` (mantener `exceljs`) validando salidas.
+- ✅ (CSP; cookies pendientes) Tokens en cookies `HttpOnly` o CSP estricta.
+- ✅ Eliminar `xlsx` (mantener `exceljs`) validando salidas.
 - Route‑level CSS y análisis de bundle.
-- Tests en CI y pruebas de accesibilidad.
+- ✅ (parcial: tests sí, accesibilidad no) Tests en CI y pruebas de accesibilidad.
 - Dividir páginas >40 KB en subcomponentes/hooks.
 
 ### 4.4 Agentes Windows
@@ -185,41 +185,41 @@ El mayor valor no está en reescribir, sino en **cerrar brechas de seguridad ope
 - Añadir telemetría/diagnóstico y límites de recursos en RemoteHost.
 
 ### 4.5 Python / Ponches
-- Lock de dependencias (`uv`/`pip-tools`) y separar dependencias de test/build del runtime.
-- `pip-audit` en CI.
+- ✅ Lock de dependencias (`uv`/`pip-tools`) y separar dependencias de test/build del runtime.
+- ✅ `pip-audit` en CI.
 - Ampliar tests (hoy 1 archivo) para sincronización, BioTime y exportaciones.
 - Health real de BioTime/relojes y timeouts explícitos.
 - Servicio con identidad propia y límites.
 
 ### 4.6 Despliegue / Operaciones
-- Backup/restore SQL + storage + certificados, con prueba de restore.
+- ✅ (parcial: falta programar y probar restore) Backup/restore SQL + storage + certificados, con prueba de restore.
 - Staging equivalente y checklist pre‑go‑live automatizado.
-- Endurecer IIS (CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS) y verificar emisión real.
+- ✅ (parcial: falta HSTS) Endurecer IIS (CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS) y verificar emisión real.
 - `ForwardedHeaders` con proxies conocidos si hay balanceador.
 - Instaladores idempotentes con rollback probado.
 
 ### 4.7 Calidad / CI / Repositorio
 - `Directory.Build.props` + `Directory.Packages.props` (versiones centralizadas).
-- `.editorconfig`, analyzers, `dotnet format` y warnings‑as‑errors progresivos.
-- `global.json` para fijar SDK .NET 10.
-- CI: cobertura, `dotnet list package --vulnerable`, `npm audit`, `pip-audit`, E2E Playwright.
+- ✅ (parcial: solo .editorconfig) `.editorconfig`, analyzers, `dotnet format` y warnings‑as‑errors progresivos.
+- ✅ `global.json` para fijar SDK .NET 10.
+- ✅ (parcial: falta E2E) CI: cobertura, `dotnet list package --vulnerable`, `npm audit`, `pip-audit`, E2E Playwright.
 - Sacar binarios (`.apk`) del repo y usar almacenamiento de artefactos.
-- Mover auditorías sueltas a `docs/`.
+- ✅ Mover auditorías sueltas a `docs/`.
 
 ---
 
 ## 5. Quick wins (bajo esfuerzo, alto impacto)
 
-1. `AddRateLimiter` en login y endpoints de dispositivo.
-2. `UseExceptionHandler` + `ProblemDetails` + `correlationId`.
-3. Reemplazar el `.Result` de `InventoryController.cs:1256` por `await`.
-4. Añadir `ErrorBoundary` en `main.tsx`/`App.tsx`.
-5. Añadir `npm test` y `dotnet test --collect` con umbral al CI.
-6. Actualizar/eliminar `xlsx@0.18.5`.
-7. `AutoMigrate=false` y `SeedOnStartup=false` en producción.
+1. ✅ (login e inscripción) `AddRateLimiter` en login y endpoints de dispositivo.
+2. ✅ `UseExceptionHandler` + `ProblemDetails` + `correlationId`.
+3. ✅ Reemplazar el `.Result` de `InventoryController.cs:1256` por `await`.
+4. ✅ Añadir `ErrorBoundary` en `main.tsx`/`App.tsx`.
+5. ✅ Añadir `npm test` y `dotnet test --collect` con umbral al CI.
+6. ✅ Actualizar/eliminar `xlsx@0.18.5`.
+7. ✅ (mitigado con backup previo) `AutoMigrate=false` y `SeedOnStartup=false` en producción.
 8. Mover `deploy/app-debug.apk` fuera del repositorio.
-9. Añadir `global.json` y `.editorconfig`.
-10. Cabeceras de seguridad (CSP base, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
+9. ✅ Añadir `global.json` y `.editorconfig`.
+10. ✅ (falta HSTS) Cabeceras de seguridad (CSP base, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
 
 ---
 
@@ -306,6 +306,7 @@ Aplicado bajo la sección 0: sin cambios de esquema ni de registros, con flags d
 | 9 | CI backend sin cobertura ni escaneo | ✅ | Cobertura (artefacto), NuGet vulnerables (bloqueante; hoy 0), pruebas del script de backup | — | — |
 | 10 | Python sin lock | ✅ | `requirements.lock.txt` con las versiones exactas de producción; CI en Python 3.14 con el lock; `pip-audit` informativo | — | `test_requirements_lock.py` |
 | 11 | Backup/restore | ✅ (parcial) | `deploy/Backup-TitanMDM.ps1`: full `COPY_ONLY`/diff/log + `RESTORE VERIFYONLY`; nunca borra ni restaura. Falta programarlo y probar un restore en un entorno aislado | — | `tests/scripts/Backup-TitanMDM.Tests.ps1` |
+| 22 | Dos librerías de hoja de cálculo | ✅ | Queda solo ExcelJS (resuelto junto con #3) | — | `spreadsheetExport.test.ts` |
 | 24 | `.editorconfig` | ✅ | Convenciones básicas, sin severidades de analizadores | — | — |
 | 25 | `global.json` | ✅ | SDK .NET 10 (`rollForward: latestFeature`) | — | — |
 | 29 | Claves de Data Protection en claro | ✅ | Las claves nuevas se cifran con DPAPI (ámbito máquina); las existentes se siguen leyendo, así que no se invalidan sesiones | `DataProtection:ProtectKeysWithDpapi` | `DataProtectionDpapiCompatibilityTests` |
