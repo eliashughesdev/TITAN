@@ -90,7 +90,7 @@ const tabs: Array<{ id: LauncherTab; label: string; icon: ReactNode }> = [
   { id: 'apps', label: 'Apps', icon: <Boxes size={16} /> },
   { id: 'profiles', label: 'Perfiles', icon: <ClipboardList size={16} /> },
   { id: 'deployments', label: 'Despliegues', icon: <Rocket size={16} /> },
-  { id: 'inventory', label: 'Inventario', icon: <Smartphone size={16} /> },
+  { id: 'inventory', label: 'Equipos', icon: <Smartphone size={16} /> },
   { id: 'audit', label: 'Auditoría', icon: <FileClock size={16} /> },
 ]
 
@@ -1074,7 +1074,7 @@ function InventoryTab() {
 
   return (
     <TitanSectionCard
-      title="Inventario Android"
+      title="Equipos Android"
       description="Dispositivos Android con paginación y búsqueda resueltas por el servidor."
       icon={<Smartphone size={20} />}
     >
@@ -1109,13 +1109,13 @@ function InventoryTab() {
       </form>
 
       {loading && !data ? (
-        <div className="launcher-muted"><Loader2 className="launcher-spin" size={16} /> Cargando inventario…</div>
+        <div className="launcher-muted"><Loader2 className="launcher-spin" size={16} /> Cargando equipos…</div>
       ) : error ? (
-        <TitanEmptyState icon={<Smartphone size={28} />} title="Inventario no disponible" description={error} />
+        <TitanEmptyState icon={<Smartphone size={28} />} title="Equipos no disponibles" description={error} />
       ) : !data?.items.length ? (
         <TitanEmptyState
           icon={<Smartphone size={28} />}
-          title="Inventario vacío"
+          title="Sin equipos"
           description={term ? `No hay dispositivos que coincidan con «${term}».` : 'No hay dispositivos Android disponibles para mostrar.'}
         />
       ) : (

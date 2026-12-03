@@ -107,6 +107,79 @@ describe('WindowsInventorySection', () => {
     ).not.toBeNull()
   })
 
+  it('se presenta como Características, no como inventario', () => {
+    render(
+      <WindowsInventorySection
+        commands={[inventoryCommand()]}
+        sendCommand={noop}
+      />,
+    )
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Características del equipo',
+      }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText('Inventario completo'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('agente anterior: muestra procesador, hilos y RAM; lo demás N/D', () => {
+    const command = inventoryCommand()
+    const result = JSON.parse(command.resultJson ?? '{}')
+    result.Device.ProcessorCount = 12
+
+    render(
+      <WindowsInventorySection
+        commands={[{ ...command, resultJson: JSON.stringify(result) }]}
+        sendCommand={noop}
+      />,
+    )
+
+    expect(screen.getByText('Intel(R) Core(TM) i5-1345U')).toBeInTheDocument()
+    expect(
+      screen.getByText('Hilos (procesadores lógicos)').nextSibling,
+    ).toHaveTextContent('12')
+    expect(
+      screen.getByText('Núcleos físicos').nextSibling,
+    ).toHaveTextContent('N/D')
+  })
+
+  it('agente nuevo: núcleos, velocidad, módulos de RAM, GPU y BIOS', () => {
+    const command = inventoryCommand()
+    const result = JSON.parse(command.resultJson ?? '{}')
+    result.Device.BiosVersion = '1.12.0'
+    result.Device.Hardware = {
+      CpuCores: 10,
+      CpuLogicalProcessors: 12,
+      CpuMaxClockMhz: 1600,
+      MemoryModules: 2,
+      MemorySpeedMhz: 3200,
+      GpuName: 'Intel(R) Iris(R) Xe Graphics',
+      FormFactor: 'Portátil',
+      Motherboard: 'Dell Inc. 0X6YCX',
+    }
+
+    render(
+      <WindowsInventorySection
+        commands={[{ ...command, resultJson: JSON.stringify(result) }]}
+        sendCommand={noop}
+      />,
+    )
+
+    const value = (label: string) =>
+      screen.getByText(label).nextSibling
+
+    expect(value('Núcleos físicos')).toHaveTextContent('10')
+    expect(value('Hilos (procesadores lógicos)')).toHaveTextContent('12')
+    expect(value('Velocidad máxima')).toHaveTextContent('1.60 GHz')
+    expect(value('Memoria RAM')).toHaveTextContent('2 módulos · 3200 MHz')
+    expect(value('Gráficos')).toHaveTextContent('Intel(R) Iris(R) Xe Graphics')
+    expect(value('Tipo de equipo')).toHaveTextContent('Portátil')
+    expect(value('BIOS')).toHaveTextContent('1.12.0')
+  })
+
   it('muestra un estado vacío cuando aún no hay datos', () => {
     render(
       <WindowsInventorySection

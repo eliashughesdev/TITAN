@@ -49,7 +49,7 @@ export function WindowsInventorySection({
           <Boxes size={18} />
 
           <h2>
-            Inventario completo
+            Características del equipo
           </h2>
 
           <button
@@ -72,7 +72,8 @@ export function WindowsInventorySection({
               Actualizar
             </strong>
             {' '}
-            para recopilar el inventario del equipo.
+            para leer las características del equipo (procesador,
+            memoria, discos, red y sistema operativo).
           </p>
         ) : (
           <InventoryResult

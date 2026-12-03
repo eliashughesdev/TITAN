@@ -187,7 +187,10 @@ public sealed class WindowsInventoryProvider
                             .AvailableFreeSpace),
 
             AgentVersion:
-                info.AgentVersion);
+                info.AgentVersion,
+
+            Hardware:
+                info.Hardware);
     }
 
     // ============================================================
@@ -847,7 +850,8 @@ public sealed record WindowsDeviceSnapshot(
     string SystemDrive,
     long? SystemDriveTotalBytes,
     long? SystemDriveFreeBytes,
-    string AgentVersion);
+    string AgentVersion,
+    WindowsHardwareDetails? Hardware = null);
 
 public sealed record WindowsNetworkAdapterSnapshot(
     string Name,

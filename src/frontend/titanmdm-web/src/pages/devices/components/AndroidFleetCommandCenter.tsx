@@ -213,7 +213,7 @@ export function AndroidFleetCommandCenter() {
       )}
 
       <div className="afcc-metrics">
-        <Metric icon={Smartphone} label="Inventario Android"
+        <Metric icon={Smartphone} label="Equipos Android"
           value={summary?.total ?? '—'} detail="Total de dispositivos" />
         <Metric icon={ShieldCheck} label="Administrados"
           value={summary?.managed ?? '—'} detail="Inventario Android Enterprise" />

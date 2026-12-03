@@ -457,7 +457,7 @@ export function AppsPage() {
           </h1>
 
           <p>
-            Inventario, catálogo y
+            Apps instaladas, catálogo y
             despliegue empresarial de
             software.
           </p>
@@ -504,7 +504,7 @@ export function AppsPage() {
               size={20}
             />
           }
-          title="Inventario"
+          title="Apps instaladas"
           value={
             statistics.inventory
           }
@@ -571,7 +571,7 @@ export function AppsPage() {
               size={16}
             />
 
-            Inventario
+            Apps instaladas
           </button>
 
           <button

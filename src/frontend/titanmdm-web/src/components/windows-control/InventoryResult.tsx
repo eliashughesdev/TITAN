@@ -25,6 +25,121 @@ interface Attribute {
     | undefined
 }
 
+function mhz(value: number | null | undefined) {
+  if (!value) return null
+
+  return value >= 1000
+    ? `${(value / 1000).toFixed(2)} GHz`
+    : `${value} MHz`
+}
+
+function uptime(lastBootUtc: string | null | undefined) {
+  if (!lastBootUtc) return null
+
+  const started = Date.parse(lastBootUtc)
+  if (Number.isNaN(started)) return null
+
+  const hours = Math.max(0, Math.floor((Date.now() - started) / 3_600_000))
+  const days = Math.floor(hours / 24)
+
+  return days > 0
+    ? `${days} d ${hours % 24} h`
+    : `${hours} h`
+}
+
+/**
+ * Procesador, memoria y placa: lo que pide soporte para dimensionar
+ * un equipo. Con un agente anterior solo hay nombre del CPU, hilos y RAM.
+ */
+function hardwareAttributes(
+  device:
+    InventoryView['device'],
+): Attribute[] {
+  if (!device) {
+    return []
+  }
+
+  const hw = device.hardware
+
+  const memory = device.totalMemoryBytes
+    ? [
+        formatBytes(device.totalMemoryBytes),
+        hw?.memoryModules
+          ? `${hw.memoryModules} ${hw.memoryModules === 1 ? 'módulo' : 'módulos'}`
+          : null,
+        hw?.memorySpeedMhz ? `${hw.memorySpeedMhz} MHz` : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : null
+
+  return [
+    {
+      label: 'Procesador',
+      value: device.cpuName,
+    },
+    {
+      label: 'Núcleos físicos',
+      value: hw?.cpuCores ?? null,
+    },
+    {
+      label: 'Hilos (procesadores lógicos)',
+      value: hw?.cpuLogicalProcessors ?? device.processorCount,
+    },
+    {
+      label: 'Velocidad máxima',
+      value: mhz(hw?.cpuMaxClockMhz),
+    },
+    {
+      label: 'Memoria RAM',
+      value: memory,
+    },
+    {
+      label: 'Gráficos',
+      value: hw?.gpuName
+        ? hw.gpuMemoryBytes
+          ? `${hw.gpuName} (${formatBytes(hw.gpuMemoryBytes)})`
+          : hw.gpuName
+        : null,
+    },
+    {
+      label: 'Tipo de equipo',
+      value: hw?.formFactor ?? null,
+    },
+    {
+      label: 'Placa base',
+      value: hw?.motherboard ?? null,
+    },
+    {
+      label: 'BIOS',
+      value: [
+        device.biosVersion,
+        hw?.biosReleaseDateUtc ? formatDate(hw.biosReleaseDateUtc) : null,
+      ]
+        .filter(Boolean)
+        .join(' · ') || null,
+    },
+    {
+      label: 'Encendido desde hace',
+      value: uptime(hw?.lastBootUtc),
+    },
+    {
+      label: 'Disco del sistema',
+      value: device.systemDriveTotalBytes
+        ? `${device.systemDrive ?? ''} ${formatBytes(device.systemDriveTotalBytes)}`.trim()
+        : device.systemDrive,
+    },
+    {
+      label: 'Espacio libre en sistema',
+      value: device.systemDriveFreeBytes
+        ? formatBytes(
+            device.systemDriveFreeBytes,
+          )
+        : null,
+    },
+  ]
+}
+
 function deviceAttributes(
   device:
     InventoryView['device'],
@@ -59,18 +174,6 @@ function deviceAttributes(
       value: device.serialNumber,
     },
     {
-      label: 'Procesador',
-      value: device.cpuName,
-    },
-    {
-      label: 'Memoria RAM',
-      value: device.totalMemoryBytes
-        ? formatBytes(
-            device.totalMemoryBytes,
-          )
-        : null,
-    },
-    {
       label: 'Edición de Windows',
       value: device.productName,
     },
@@ -102,18 +205,6 @@ function deviceAttributes(
           )
         : null,
     },
-    {
-      label: 'Disco del sistema',
-      value: device.systemDrive,
-    },
-    {
-      label: 'Espacio libre en sistema',
-      value: device.systemDriveFreeBytes
-        ? formatBytes(
-            device.systemDriveFreeBytes,
-          )
-        : null,
-    },
   ]
 }
 
@@ -133,6 +224,36 @@ export function InventoryResult({
 
   return (
     <>
+      {device && (
+        <>
+          <h3 className="windows-control-subtitle">
+            Hardware
+          </h3>
+          <div className="windows-control-fields">
+            {hardwareAttributes(
+              device,
+            ).map(
+              attribute => (
+                <div key={attribute.label}>
+                  <span>
+                    {attribute.label}
+                  </span>
+
+                  <strong>
+                    {attribute.value
+                      ?? 'N/D'}
+                  </strong>
+                </div>
+              ),
+            )}
+          </div>
+
+          <h3 className="windows-control-subtitle">
+            Equipo y sistema operativo
+          </h3>
+        </>
+      )}
+
       {device && (
         <div className="windows-control-fields">
           {deviceAttributes(

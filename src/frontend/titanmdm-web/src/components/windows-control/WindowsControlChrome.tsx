@@ -69,7 +69,7 @@ const tabs:
     },
     {
       id: 'inventory',
-      label: 'Inventario',
+      label: 'Características',
     },
     {
       id: 'security',

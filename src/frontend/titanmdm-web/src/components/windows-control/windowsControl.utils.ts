@@ -1579,10 +1579,83 @@ export function parseInventory(
           'AgentVersion',
           'agentVersion',
         ),
+
+      systemDriveTotalBytes:
+        numberValue(
+          device,
+          'SystemDriveTotalBytes',
+          'systemDriveTotalBytes',
+        ),
+
+      processorCount:
+        numberValue(
+          device,
+          'ProcessorCount',
+          'processorCount',
+        ),
+
+      biosVersion:
+        stringValue(
+          device,
+          'BiosVersion',
+          'biosVersion',
+        ),
+
+      hardware:
+        parseHardware(
+          objectValue(
+            device,
+            'Hardware',
+            'hardware',
+          ),
+        ),
     },
 
     disks,
     network,
+  }
+}
+
+/**
+ * Características ampliadas que envía el agente de Windows. Con un
+ * agente anterior no llegan y la pantalla muestra solo lo básico.
+ */
+export function parseHardware(
+  hardware: JsonObject | null,
+): import('./windowsControl.types').InventoryHardwareView | null {
+  if (!hardware) {
+    return null
+  }
+
+  const text = (pascal: string) =>
+    stringValue(
+      hardware,
+      pascal,
+      pascal.charAt(0).toLowerCase() + pascal.slice(1),
+    )
+
+  const number = (pascal: string) =>
+    numberValue(
+      hardware,
+      pascal,
+      pascal.charAt(0).toLowerCase() + pascal.slice(1),
+    )
+
+  return {
+    cpuManufacturer: text('CpuManufacturer'),
+    cpuCores: number('CpuCores'),
+    cpuLogicalProcessors: number('CpuLogicalProcessors'),
+    cpuMaxClockMhz: number('CpuMaxClockMhz'),
+    cpuSockets: number('CpuSockets'),
+    memoryModules: number('MemoryModules'),
+    memorySpeedMhz: number('MemorySpeedMhz'),
+    gpuName: text('GpuName'),
+    gpuMemoryBytes: number('GpuMemoryBytes'),
+    motherboard: text('Motherboard'),
+    systemType: text('SystemType'),
+    formFactor: text('FormFactor'),
+    biosReleaseDateUtc: text('BiosReleaseDateUtc'),
+    lastBootUtc: text('LastBootUtc'),
   }
 }
 

@@ -133,7 +133,30 @@ export interface InventoryDeviceView {
   installDateUtc: string | null
   systemDrive: string | null
   systemDriveFreeBytes: number | null
+  systemDriveTotalBytes: number | null
   agentVersion: string | null
+  /** Hilos lógicos (Environment.ProcessorCount; agentes anteriores). */
+  processorCount: number | null
+  biosVersion: string | null
+  /** Características ampliadas (agente 2026-12 en adelante). */
+  hardware: InventoryHardwareView | null
+}
+
+export interface InventoryHardwareView {
+  cpuManufacturer: string | null
+  cpuCores: number | null
+  cpuLogicalProcessors: number | null
+  cpuMaxClockMhz: number | null
+  cpuSockets: number | null
+  memoryModules: number | null
+  memorySpeedMhz: number | null
+  gpuName: string | null
+  gpuMemoryBytes: number | null
+  motherboard: string | null
+  systemType: string | null
+  formFactor: string | null
+  biosReleaseDateUtc: string | null
+  lastBootUtc: string | null
 }
 
 export interface InventoryDiskView {

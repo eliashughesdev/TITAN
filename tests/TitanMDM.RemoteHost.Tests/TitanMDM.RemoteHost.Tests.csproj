@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\agents\windows\TitanMDM.RemoteHost\TitanMDM.RemoteHost.csproj" />
+    <ProjectReference Include="..\..\agents\windows\TitanMDM.WindowsAgent\TitanMDM.WindowsAgent.csproj" />
   </ItemGroup>
 
 </Project>

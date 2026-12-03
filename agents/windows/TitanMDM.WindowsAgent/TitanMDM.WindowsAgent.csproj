@@ -25,4 +25,8 @@
     <!-- Named Pipes: ACL para bootstrap seguro de RemoteHost -->
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="TitanMDM.RemoteHost.Tests" />
+  </ItemGroup>
+
 </Project>
