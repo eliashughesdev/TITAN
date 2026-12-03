@@ -11,7 +11,7 @@
 
 ## Documentación leída íntegramente
 
-`plan_maestro_on_premise_titanmdm.md`, `auditoria_titanmdm.md`,
+`docs/auditorias/plan_maestro_on_premise_titanmdm.md`, `docs/auditorias/auditoria_titanmdm.md`,
 `docs/PRD.md`, `docs/architecture/ARCHITECTURE.md`,
 `docs/security/{SECURITY_ARCHITECTURE,THREAT_MODEL,RBAC_MATRIX,BREAK_GLASS}.md`,
 `docs/release/RELEASE_CHECKLIST.md`, `docs/ARTIFACT_POLICY.md`,

@@ -201,6 +201,9 @@ public sealed class DatabaseBootstrapper
                     migration);
             }
 
+            await BackupBeforeMigrationAsync(
+                cancellationToken);
+
             await _dbContext.Database.MigrateAsync(
                 cancellationToken);
 
@@ -221,6 +224,56 @@ public sealed class DatabaseBootstrapper
         {
             _dbContext.Database.SetCommandTimeout(
                 originalTimeout);
+        }
+    }
+
+    private async Task BackupBeforeMigrationAsync(
+        CancellationToken cancellationToken)
+    {
+        if (!_options.BackupBeforeMigrate ||
+            !string.Equals(
+                _dbContext.Database.ProviderName,
+                "Microsoft.EntityFrameworkCore.SqlServer",
+                StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var databaseName =
+            _dbContext.Database
+                .GetDbConnection()
+                .Database;
+
+        try
+        {
+            var command =
+                PreMigrationBackup.BuildCommand(
+                    databaseName,
+                    _options.BackupDirectory,
+                    DateTimeOffset.UtcNow);
+
+            _logger.LogInformation(
+                "Creating COPY_ONLY backup of {Database} before applying migrations.",
+                databaseName);
+
+            await _dbContext.Database.ExecuteSqlRawAsync(
+                command,
+                cancellationToken);
+
+            _logger.LogInformation(
+                "Pre-migration backup of {Database} completed.",
+                databaseName);
+        }
+        catch (Exception exception)
+            when (!_options.RequireBackupBeforeMigrate &&
+                  exception is not OperationCanceledException)
+        {
+            _logger.LogWarning(
+                exception,
+                "Pre-migration backup of {Database} failed; continuing with the migration " +
+                "(Database:RequireBackupBeforeMigrate=false). Grant BACKUP DATABASE to the " +
+                "service account to enable it.",
+                databaseName);
         }
     }
 

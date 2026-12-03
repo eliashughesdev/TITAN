@@ -26,4 +26,20 @@ public sealed class DatabaseOptions
     public int StartupInitialRetryDelaySeconds { get; init; } = 2;
 
     public int StartupMaxRetryDelaySeconds { get; init; } = 30;
+
+    /*
+     * Respaldo previo a migraciones: si AutoMigrate encuentra migraciones
+     * pendientes, primero ejecuta BACKUP DATABASE ... WITH COPY_ONLY (no
+     * altera la cadena de backups ni ningun registro). Sin BackupDirectory
+     * se usa el directorio de backups por defecto de la instancia SQL.
+     *
+     * RequireBackupBeforeMigrate=false: si el respaldo falla (p. ej. la
+     * cuenta del servicio no tiene permiso BACKUP DATABASE) se registra
+     * una advertencia y la migracion continua, igual que antes.
+     */
+    public bool BackupBeforeMigrate { get; init; } = true;
+
+    public bool RequireBackupBeforeMigrate { get; init; }
+
+    public string? BackupDirectory { get; init; }
 }

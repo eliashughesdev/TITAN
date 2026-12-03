@@ -516,6 +516,8 @@ public sealed class EntraLoginController : ControllerBase
     // EXCHANGE TEMPORARY ENTRA SESSION FOR TITAN JWT
     // ============================================================
 
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(
+        TitanMDM.Api.Security.Hardening.TitanRateLimitPolicies.Auth)]
     [HttpPost("exchange")]
     public async Task<IActionResult> Exchange(
         CancellationToken cancellationToken)

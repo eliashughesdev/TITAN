@@ -1,6 +1,23 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import type { Plugin } from 'vite'
+
+import { injectCspMeta, isCspEnabled } from './csp.config.ts'
+
+/*
+ * Content-Security-Policy solo en el build de produccion (ver csp.config.ts).
+ * El servidor de desarrollo no la recibe porque usa scripts inline (HMR).
+ */
+function titanCsp(): Plugin {
+  return {
+    name: 'titan-csp',
+    apply: 'build',
+    transformIndexHtml(html) {
+      return isCspEnabled(process.env) ? injectCspMeta(html) : html
+    },
+  }
+}
 
 /*
  * Destino del API para el servidor de Vite (:3020). El navegador solo
@@ -26,7 +43,7 @@ const allowedHosts = (process.env.TITAN_ALLOWED_HOSTS ?? 'titanmdm.local,.ts.net
   .filter(Boolean)
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), titanCsp()],
 
   build: {
     /*

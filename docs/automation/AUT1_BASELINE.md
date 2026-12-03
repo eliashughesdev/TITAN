@@ -164,6 +164,6 @@ La acción `Notification` **es un no-op**: sólo serializa un JSON (AutomationSe
 
 ## 6. Referencias de documentación previa
 
-- `auditoria_titanmdm.md` (línea 133): confirma ausencia de dry-run, anti-loop, límites.
-- `plan_maestro_on_premise_titanmdm.md` (Fase 9, L284-301): automatizaciones planificadas.
+- `docs/auditorias/auditoria_titanmdm.md` (línea 133): confirma ausencia de dry-run, anti-loop, límites.
+- `docs/auditorias/plan_maestro_on_premise_titanmdm.md` (Fase 9, L284-301): automatizaciones planificadas.
 - `docs/architecture/ARCHITECTURE.md`, `docs/security/RBAC_MATRIX.md`.

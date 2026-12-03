@@ -7,6 +7,7 @@ import {
 import axios from 'axios'
 
 import { reportsApi } from '../../api/reportsApi'
+import { downloadWorkbook, type SheetSpec } from '../../utils/spreadsheetExport'
 import type {
   ReportsOverview,
   ReportBreakdown,
@@ -146,40 +147,31 @@ export function ReportsPage() {
       const groups = sections(data)
 
       if (format === 'excel') {
-        const XLSX = await import('xlsx')
-        const workbook = XLSX.utils.book_new()
-
-        XLSX.utils.book_append_sheet(
-          workbook,
-          XLSX.utils.aoa_to_sheet([
-            ['TitanMDM', 'Reporte global: Windows y Android'],
-            [
-              'Generado',
-              new Date(data.generatedAtUtc).toLocaleString(),
+        const sheets: SheetSpec[] = [
+          {
+            name: 'Información',
+            rows: [
+              ['TitanMDM', 'Reporte global: Windows y Android'],
+              [
+                'Generado',
+                new Date(data.generatedAtUtc).toLocaleString(),
+              ],
             ],
-          ]),
-          'Información',
-        )
+          },
+        ]
 
         for (const group of groups) {
-          const sheet = XLSX.utils.aoa_to_sheet([
-            ['Indicador', 'Valor'],
-            ...group.rows,
-          ])
-
-          sheet['!cols'] = [
-            { wch: 45 },
-            { wch: 24 },
-          ]
-
-          XLSX.utils.book_append_sheet(
-            workbook,
-            sheet,
-            group.title.slice(0, 31),
-          )
+          sheets.push({
+            name: group.title.slice(0, 31),
+            rows: [
+              ['Indicador', 'Valor'],
+              ...group.rows,
+            ],
+            columnWidths: [45, 24],
+          })
         }
 
-        XLSX.writeFile(workbook, `${name}.xlsx`)
+        await downloadWorkbook(`${name}.xlsx`, sheets)
       } else {
         const [
           { jsPDF },

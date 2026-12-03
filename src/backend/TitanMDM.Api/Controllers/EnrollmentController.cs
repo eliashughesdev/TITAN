@@ -111,6 +111,8 @@ public sealed class EnrollmentController : ControllerBase
     }
 
     [AllowAnonymous]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(
+        TitanMDM.Api.Security.Hardening.TitanRateLimitPolicies.Enrollment)]
     [HttpPost("register")]
 
 
@@ -267,6 +269,8 @@ public sealed class EnrollmentController : ControllerBase
     }
 
     [AllowAnonymous]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(
+        TitanMDM.Api.Security.Hardening.TitanRateLimitPolicies.Enrollment)]
     [HttpPost("validate")]
 
     public async Task<IActionResult> ValidateToken(

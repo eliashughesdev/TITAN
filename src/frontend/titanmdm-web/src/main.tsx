@@ -18,6 +18,10 @@ import {
 import App from './App'
 
 import {
+  ErrorBoundary,
+} from './components/layout/ErrorBoundary'
+
+import {
   AuthProvider,
 } from './auth/AuthContext'
 
@@ -97,6 +101,7 @@ createRoot(
   )!,
 ).render(
   <StrictMode>
+    <ErrorBoundary variant="app">
     <QueryClientProvider
       client={
         queryClient
@@ -110,5 +115,6 @@ createRoot(
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>
+    </ErrorBoundary>
   </StrictMode>,
 )

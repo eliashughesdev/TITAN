@@ -41,8 +41,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Antes del lint para que un aviso de estilo no oculte una regresion.
+      - name: Unit tests
+        run: npm test
+
       - name: Lint
         run: npm run lint
 
       - name: Build
         run: npm run build
+
+      # Informativo: dependencias de produccion con vulnerabilidades altas.
+      - name: Dependency audit
+        if: always()
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
