@@ -189,6 +189,61 @@ public sealed class LauncherOnPremisePublicationTests
     }
 
     [Theory]
+    [InlineData(true, "Applied")]
+    [InlineData(false, "Failed")]
+    public async Task SiFaltanAppsPeroElLauncherSeAplico_LaAsignacionQuedaAplicada(bool launcherConfigured, string expected)
+    {
+        await using var db = Open();
+        var organization = Guid.NewGuid();
+        var policy = await SeedPolicyAsync(db, organization);
+        await CreatePublisher(db, Options_()).PublishAsync(organization, policy.Id);
+
+        var ck65 = new Device(organization, "CK65-ALMACEN", DevicePlatform.Android, "21234B0001");
+        ck65.CompleteEnrollment();
+        db.Devices.Add(ck65);
+        await db.SaveChangesAsync();
+
+        var client = new AndroidManagementClient(
+            new HttpClient(new FixedHandler(HttpStatusCode.InternalServerError)),
+            Options.Create(Options_()),
+            new StubTokenProvider(),
+            NullLogger<AndroidManagementClient>.Instance);
+
+        await new AndroidPolicyAssignmentService(
+                db,
+                client,
+                NullLogger<AndroidPolicyAssignmentService>.Instance,
+                new DeviceCommandService(db, new NullNotifier()))
+            .AssignAsync(organization, policy.Id, ck65.Id, actorUserId: UserId);
+
+        var command = await db.DeviceCommands.SingleAsync();
+
+        var agent = new DeviceCommandAgentService(db, null!, null!, null!, null!, new NullNotifier());
+        await agent.MarkFailedAsync(
+            ck65.Id,
+            command.Id,
+            "POLICY_APPS_FAILED",
+            "Política aplicada, pero faltan apps: com.microsoft.dynamics.wms: APK_NOT_IN_REPOSITORY",
+            $"{{\"launcherConfigured\":{(launcherConfigured ? "true" : "false")},\"launcherState\":\"Valid\"}}");
+
+        var assignment = await db.DevicePolicyAssignments.SingleAsync();
+        Assert.Equal(expected, assignment.Status.ToString());
+        Assert.Equal("Failed", (await db.DeviceCommands.SingleAsync()).Status.ToString());
+    }
+
+    [Theory]
+    [InlineData("POLICY_APPS_FAILED", "{\"launcherConfigured\":true,\"launcherState\":\"Valid\"}", true)]
+    [InlineData("POLICY_APPS_FAILED", "{\"launcherConfigured\":true,\"launcherState\":\"Invalid\"}", false)]
+    [InlineData("POLICY_APPS_FAILED", "{\"launcherConfigured\":false}", false)]
+    [InlineData("INVALID_LAUNCHER_POLICY", "{\"launcherConfigured\":true}", false)]
+    [InlineData("POLICY_APPS_FAILED", "no-json", false)]
+    [InlineData("POLICY_APPS_FAILED", null, false)]
+    public void ResultadoDelLauncher(string code, string? json, bool applied)
+    {
+        Assert.Equal(applied, LauncherCommandOutcome.LauncherWasApplied(code, json));
+    }
+
+    [Theory]
     [InlineData("http://172.21.20.14:8020", "http://172.21.20.14:8020/")]
     [InlineData("https://titanmdm.local/", "https://titanmdm.local/")]
     [InlineData("http://127.0.0.1:8020", null)]

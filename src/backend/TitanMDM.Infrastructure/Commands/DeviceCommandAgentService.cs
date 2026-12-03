@@ -569,9 +569,13 @@ public sealed class DeviceCommandAgentService
                 "APPLY_LAUNCHER_POLICY",
                 StringComparison.OrdinalIgnoreCase))
         {
+            // Launcher aplicado y solo faltan apps: la asignación queda
+            // aplicada; el detalle de las apps sigue en el comando.
             await UpdatePolicyAssignmentAsync(
                 command,
-                $"{errorCode}: {errorMessage}",
+                LauncherCommandOutcome.LauncherWasApplied(errorCode, resultJson)
+                    ? null
+                    : $"{errorCode}: {errorMessage}",
                 cancellationToken);
         }
 

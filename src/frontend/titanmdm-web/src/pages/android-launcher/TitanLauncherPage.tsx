@@ -46,6 +46,7 @@ import {
   TitanStatCard,
   TitanStatusBadge,
 } from '../../components/ui'
+import { AssignmentStatusCell } from './AssignmentStatusCell'
 import type {
   AndroidAuditEvent,
   AndroidAuditPage,
@@ -982,7 +983,13 @@ function DeploymentsTab({
                             )}
                           </td>
                           <td><strong>{row.deviceName}</strong><small>{row.model || row.serialNumber}</small></td>
-                          <td><TitanStatusBadge label={row.assignmentStatus} tone={badgeTone(row.assignmentStatus)} /></td>
+                          <td>
+                            <AssignmentStatusCell
+                              status={row.assignmentStatus}
+                              tone={badgeTone(row.assignmentStatus)}
+                              errorMessage={row.errorMessage}
+                            />
+                          </td>
                           <td>{row.appliedPolicyState ?? (assigned ? 'Pendiente' : 'N/D')}</td>
                           <td>
                             {row.launcherRestrictionsRead
