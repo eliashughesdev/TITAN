@@ -48,3 +48,15 @@ el panel de inicio donde estan las 6 tarjetas colocale un estilo 3D a las tarjet
 | 8 | Titan no maneja sus módulos | ✅ | Catálogo de módulos en el backend, consultas y acciones por módulo, acciones con confirmación. Requiere publicar el API | `AssistantModulesAndActionsTests`, `DeviceAssistantActionToolTests` |
 | 9 | Opciones debajo del chat de Titan | ✅ | Barra eliminada; el saludo indica qué puede hacer en el módulo y qué no permite el rol | `TitanAgentChatPanel.test.tsx` |
 | 10 | Tarjetas de Inicio 3D con vidrio | ✅ | Vidrio, inclinación 3D y brillo que sigue al puntero, manteniendo la animación existente | `LaunchpadPage.test.tsx` |
+
+## Observación final (2026-12-03)
+
+| Observación | Estado | Qué se hizo |
+|---|---|---|
+| Titan llama "dashboard" a Windows y Android | ✅ | El API publicado (antes era del 25/11) nombra "Windows › Dashboard", "Android › Dashboard", etc. |
+| Titan dice que no puede hacer acciones (usuario SuperAdmin) | ✅ | Producción tenía el API del 25/11 (solo consultas). Publicado el API con acciones con confirmación; SuperAdmin tiene el asistente aunque falte su registro de habilitación |
+| Titan no responde | ✅ | Modelo de respaldo (openrouter/free) si el principal no contesta en 40 s; 120 s por turno |
+| Fiorella no exporta con SuperAdmin | ✅ | Servicio de Ponches publicado (era del 13/11) con la ruta de descarga; el administrador recibe todas las operaciones |
+| Dashboards de cada módulo con vidrio 3D y métricas modernas (excepto Ponches) | ✅ | Capa `titan-glass-ui.css` |
+| Botones con el color de cada módulo, efectos y animación | ✅ | Misma capa; Ponches sin cambios |
+| Publicar API y APK | ✅ | API + Ponches publicados con respaldo previo de la base; APK 1.0.7 en `deploy/app-debug.apk` |
