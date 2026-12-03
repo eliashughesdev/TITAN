@@ -1,10 +1,14 @@
 import {
+  Suspense,
+  lazy,
+  useCallback,
   useEffect,
+  useRef,
   useState,
   type FormEvent,
 } from 'react'
 
-import axios from 'axios'
+import { loginErrorMessage } from '../auth/loginErrors'
 
 import {
   Navigate,
@@ -22,16 +26,76 @@ import {
 } from 'lucide-react'
 
 import { useAuth } from '../auth/AuthContext'
+import { TitanLogo } from '../components/brand/TitanLogo'
 
 import {
   TitanLoginRobot,
   type TitanLoginRobotMode,
 } from './login/TitanLoginRobot'
+import { TitanAssistantsIntro } from './login/TitanAssistantsIntro'
+import { preloadIntroAssets } from './login/introAssets'
+import { getMessage } from './login/titanLoginMessages'
+import {
+  prefersReducedMotion,
+  supportsWebGL,
+} from './login/titan3d/stageLayout'
+import type { TitanStageMode } from './login/titan3d/titanPoses'
 
 import './LoginPage.css'
 
+// three.js solo se descarga si el equipo puede usar el escenario 3D.
+const TitanLoginStage = lazy(
+  () => import('./login/titan3d/TitanLoginStage'),
+)
+
 interface LocationState {
   from?: string
+}
+
+type IntroPhase = 'none' | 'intro' | 'leaving'
+
+/*
+ * Secuencia tras un login correcto (se reproduce siempre):
+ *  success  -> Titan celebra sobre la tarjeta
+ *  launch   -> se agacha, salta por encima del formulario y vuela al centro
+ *  intro    -> Fiorella entra y ambos se presentan
+ *  leaving  -> fundido y navegación a la consola
+ * "Ir a la consola" o Escape la saltan en cualquier momento.
+ */
+const TIMELINE = {
+  success: 700,
+  launch: 1750,
+  intro: 4300,
+  leave: 380,
+} as const
+
+const REDUCED_TIMELINE = {
+  success: 250,
+  launch: 0,
+  intro: 3200,
+  leave: 0,
+} as const
+
+const DEBUG_MODES: readonly TitanStageMode[] = [
+  'idle',
+  'email',
+  'password',
+  'authenticating',
+  'error',
+  'success',
+  'launch',
+  'intro',
+]
+
+/** Solo en desarrollo: ?titanMode=password fija la pose para revisarla. */
+function readDebugMode(search: string): TitanStageMode | null {
+  if (!import.meta.env.DEV) {
+    return null
+  }
+
+  const value = new URLSearchParams(search).get('titanMode')
+
+  return DEBUG_MODES.find(mode => mode === value) ?? null
 }
 
 export function LoginPage() {
@@ -43,209 +107,160 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const [email, setEmail] =
-    useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const [password, setPassword] =
-    useState('')
+  const [robotMode, setRobotMode] =
+    useState<TitanLoginRobotMode>('idle')
 
-  const [
-    showPassword,
-    setShowPassword,
-  ] = useState(false)
+  const [transitionPhase, setTransitionPhase] = useState(false)
+  const [postLoginAnimation, setPostLoginAnimation] = useState(false)
+  const [introPhase, setIntroPhase] = useState<IntroPhase>('none')
 
-  const [error, setError] =
-    useState('')
+  const [reducedMotion] = useState(prefersReducedMotion)
+  const [use3D, setUse3D] = useState(
+    () => !reducedMotion && supportsWebGL(),
+  )
 
-  const [isSubmitting, setIsSubmitting] =
-    useState(false)
+  const anchorRef = useRef<HTMLDivElement>(null)
+  const timers = useRef<number[]>([])
 
-  const [
-    robotMode,
-    setRobotMode,
-  ] =
-    useState<TitanLoginRobotMode>(
-      'idle',
-    )
-
-  const [
-    transitionPhase,
-    setTransitionPhase,
-  ] = useState(false)
-
-  const [
-    postLoginAnimation,
-    setPostLoginAnimation,
-  ] = useState(false)
-
-  useEffect(() => {
-    document.title =
-      'Iniciar sesión | TitanMDM'
-  }, [])
+  const debugMode = readDebugMode(location.search)
 
   const redirectTo =
-    (
-      location.state as
-        | LocationState
-        | null
-    )?.from || '/'
+    (location.state as LocationState | null)?.from || '/'
 
-  if (
-    isAuthenticated &&
-    !postLoginAnimation
-  ) {
-    return (
-      <Navigate
-        to={redirectTo}
-        replace
-      />
-    )
+  useEffect(() => {
+    document.title = 'Iniciar sesión | TitanMDM'
+    preloadIntroAssets()
+  }, [])
+
+  useEffect(
+    () => () => {
+      timers.current.forEach(id => window.clearTimeout(id))
+      timers.current = []
+    },
+    [],
+  )
+
+  const schedule = useCallback((ms: number, fn: () => void) => {
+    timers.current.push(window.setTimeout(fn, ms))
+  }, [])
+
+  const goToConsole = useCallback(() => {
+    timers.current.forEach(id => window.clearTimeout(id))
+    timers.current = []
+
+    navigate(redirectTo, { replace: true })
+  }, [navigate, redirectTo])
+
+  const handleStageUnavailable = useCallback(() => {
+    setUse3D(false)
+  }, [])
+
+  if (isAuthenticated && !postLoginAnimation) {
+    return <Navigate to={redirectTo} replace />
   }
 
   function backToIdle() {
-    if (
-      !isSubmitting &&
-      !transitionPhase
-    ) {
+    if (!isSubmitting && !transitionPhase) {
       setRobotMode('idle')
     }
   }
 
-  const handleSubmit =
-    async (
-      event: FormEvent<HTMLFormElement>,
-    ) => {
-      event.preventDefault()
+  function playAccessSequence() {
+    const t = reducedMotion ? REDUCED_TIMELINE : TIMELINE
 
-      setError('')
+    setPostLoginAnimation(true)
+    setRobotMode('success')
 
-      const normalizedEmail =
-        email
-          .trim()
-          .toLowerCase()
+    let at = t.success
 
-      if (
-        !normalizedEmail ||
-        !password
-      ) {
-        setError(
-          'Ingresa tu correo electrónico y contraseña.',
-        )
+    schedule(at, () => {
+      setTransitionPhase(true)
+      setRobotMode('launch')
+    })
 
-        setRobotMode('error')
+    at += t.launch
+    schedule(at, () => setIntroPhase('intro'))
 
-        window.setTimeout(() => {
-          if (
-            !isSubmitting &&
-            !transitionPhase
-          ) {
-            setRobotMode('idle')
-          }
-        }, 1300)
+    at += t.intro
+    schedule(at, () => setIntroPhase('leaving'))
 
-        return
-      }
+    at += t.leave
+    schedule(at, () => navigate(redirectTo, { replace: true }))
+  }
 
-      setIsSubmitting(true)
-      setRobotMode('authenticating')
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
 
-      try {
-        await login({
-          email: normalizedEmail,
-          password,
-        })
+    setError('')
 
-        setPostLoginAnimation(true)
-        setRobotMode('success')
+    const normalizedEmail = email.trim().toLowerCase()
 
-        window.setTimeout(() => {
-          setTransitionPhase(true)
-          setRobotMode('launch')
-        }, 620)
+    if (!normalizedEmail || !password) {
+      setError('Ingresa tu correo electrónico y contraseña.')
+      setRobotMode('error')
 
-        window.setTimeout(() => {
-          navigate(
-            redirectTo,
-            {
-              replace: true,
-            },
-          )
-        }, 1850)
-      } catch (requestError) {
-        if (
-          axios.isAxiosError(
-            requestError,
-          )
-        ) {
-          if (
-            requestError.response
-              ?.status === 401
-          ) {
-            setError(
-              'Correo electrónico o contraseña incorrectos.',
-            )
-          } else if (
-            !requestError.response
-          ) {
-            setError(
-              'No fue posible conectar con el servidor TitanMDM.',
-            )
-          } else {
-            setError(
-              'No fue posible iniciar sesión. Inténtalo nuevamente.',
-            )
-          }
-        } else {
-          setError(
-            'Ocurrió un error inesperado.',
-          )
-        }
+      schedule(1300, () => {
+        setRobotMode(current => (current === 'error' ? 'idle' : current))
+      })
 
-        setIsSubmitting(false)
-        setRobotMode('error')
-
-        window.setTimeout(() => {
-          if (
-            !transitionPhase
-          ) {
-            setRobotMode('idle')
-          }
-        }, 1800)
-      }
+      return
     }
+
+    setIsSubmitting(true)
+    setRobotMode('authenticating')
+
+    try {
+      await login({
+        email: normalizedEmail,
+        password,
+      })
+
+      playAccessSequence()
+    } catch (requestError) {
+      setError(loginErrorMessage(requestError))
+      setIsSubmitting(false)
+      setRobotMode('error')
+
+      schedule(1800, () => {
+        setRobotMode(current => (current === 'error' ? 'idle' : current))
+      })
+    }
+  }
+
+  const stageMode: TitanStageMode =
+    debugMode ?? (introPhase === 'none' ? robotMode : 'intro')
+
+  const debugIntro = debugMode === 'intro'
+  const introVisible = debugIntro || introPhase !== 'none'
+  const veilVisible = debugIntro || transitionPhase
+  const introTimeline = reducedMotion ? REDUCED_TIMELINE : TIMELINE
+  const locked = isSubmitting || transitionPhase
 
   return (
     <main
-      className={
-        `login-page ${
-          transitionPhase
-            ? 'login-page--transitioning'
-            : ''
-        }`
-      }
+      className={`login-page ${transitionPhase ? 'login-page--transitioning' : ''}`}
     >
       <section className="login-brand">
         <div className="login-brand__content">
           <div className="brand">
             <div className="brand__mark">
-              T
+              <TitanLogo size={44} />
             </div>
 
             <div>
-              <strong>
-                TitanMDM
-              </strong>
-
-              <span>
-                Enterprise
-              </span>
+              <strong>TitanMDM</strong>
+              <span>Enterprise</span>
             </div>
           </div>
 
           <div className="login-brand__hero">
-            <span className="eyebrow">
-              Unified Endpoint Management
-            </span>
+            <span className="eyebrow">Unified Endpoint Management</span>
 
             <h1>
               Control empresarial.
@@ -277,35 +292,45 @@ export function LoginPage() {
             </div>
           </div>
 
-          <div className="login-brand__footer">
-            TitanMDM Enterprise
-          </div>
+          <div className="login-brand__footer">TitanMDM Enterprise</div>
         </div>
       </section>
 
       <section className="login-panel">
         <div className="login-scene">
-          <div className="login-card-scene">
-            <TitanLoginRobot
-              mode={robotMode}
-              emailValue={email}
-              showPassword={showPassword}
-            />
+          <div
+            className={`login-card-scene ${use3D ? 'login-card-scene--3d' : ''}`}
+          >
+            {use3D ? (
+              <>
+                <div
+                  ref={anchorRef}
+                  className="login-titan-anchor"
+                  aria-hidden="true"
+                />
+                <div className="login-titan-message" aria-hidden="true">
+                  {getMessage(robotMode, showPassword)}
+                </div>
+              </>
+            ) : (
+              <TitanLoginRobot
+                mode={robotMode}
+                emailValue={email}
+                showPassword={showPassword}
+              />
+            )}
 
-            <div className="login-card">
+            <div
+              className={`login-card ${robotMode === 'authenticating' ? 'login-card--scanning' : ''}`}
+            >
               <div className="login-card__mobile-brand">
                 <div className="brand__mark">
-                  T
+                  <TitanLogo size={40} />
                 </div>
 
                 <div>
-                  <strong>
-                    TitanMDM
-                  </strong>
-
-                  <span>
-                    Enterprise
-                  </span>
+                  <strong>TitanMDM</strong>
+                  <span>Enterprise</span>
                 </div>
               </div>
 
@@ -314,19 +339,12 @@ export function LoginPage() {
                   <LockKeyhole size={23} />
                 </div>
 
-                <h2>
-                  Bienvenido
-                </h2>
+                <h2>Bienvenido</h2>
 
-                <p>
-                  Ingresa tus credenciales para acceder a la consola.
-                </p>
+                <p>Ingresa tus credenciales para acceder a la consola.</p>
               </div>
 
-              <form
-                onSubmit={handleSubmit}
-                className="login-form"
-              >
+              <form onSubmit={handleSubmit} className="login-form">
                 <label>
                   Correo electrónico
 
@@ -335,19 +353,10 @@ export function LoginPage() {
                     value={email}
                     autoComplete="username"
                     placeholder="usuario@empresa.com"
-                    disabled={
-                      isSubmitting ||
-                      transitionPhase
-                    }
-                    onFocus={() =>
-                      setRobotMode('email')
-                    }
+                    disabled={locked}
+                    onFocus={() => setRobotMode('email')}
                     onBlur={backToIdle}
-                    onChange={(event) =>
-                      setEmail(
-                        event.target.value,
-                      )
-                    }
+                    onChange={event => setEmail(event.target.value)}
                   />
                 </label>
 
@@ -356,63 +365,33 @@ export function LoginPage() {
 
                   <div className="password-field">
                     <input
-                      type={
-                        showPassword
-                          ? 'text'
-                          : 'password'
-                      }
+                      type={showPassword ? 'text' : 'password'}
                       value={password}
                       autoComplete="current-password"
                       placeholder="Ingresa tu contraseña"
-                      disabled={
-                        isSubmitting ||
-                        transitionPhase
-                      }
-                      onFocus={() =>
-                        setRobotMode('password')
-                      }
+                      disabled={locked}
+                      onFocus={() => setRobotMode('password')}
                       onBlur={backToIdle}
-                      onChange={(event) =>
-                        setPassword(
-                          event.target.value,
-                        )
-                      }
+                      onChange={event => setPassword(event.target.value)}
                     />
 
                     <button
                       type="button"
                       className="password-toggle"
-                      aria-label={
-                        showPassword
-                          ? 'Ocultar contraseña'
-                          : 'Mostrar contraseña'
-                      }
-                      disabled={
-                        isSubmitting ||
-                        transitionPhase
-                      }
+                      aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      disabled={locked}
                       onClick={() => {
-                        setShowPassword(
-                          current => !current,
-                        )
-
+                        setShowPassword(current => !current)
                         setRobotMode('password')
                       }}
                     >
-                      {showPassword ? (
-                        <EyeOff size={19} />
-                      ) : (
-                        <Eye size={19} />
-                      )}
+                      {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
                     </button>
                   </div>
                 </label>
 
                 {error && (
-                  <div
-                    className="login-error"
-                    role="alert"
-                  >
+                  <div className="login-error" role="alert">
                     {error}
                   </div>
                 )}
@@ -420,82 +399,66 @@ export function LoginPage() {
                 <button
                   type="submit"
                   className="login-submit"
-                  disabled={
-                    isSubmitting ||
-                    transitionPhase
-                  }
+                  disabled={locked}
                 >
-                  {isSubmitting
-                    ? 'Verificando...'
-                    : 'Iniciar sesión'}
+                  {isSubmitting ? 'Verificando...' : 'Iniciar sesión'}
                 </button>
               </form>
+
               <a
-  href="/api/auth/entra/start"
-  className="login-submit"
-  style={{
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 12,
-    textDecoration: 'none',
-  }}
->
-  Iniciar sesión con Microsoft
-</a>
+                href="/api/auth/entra/start"
+                className="login-submit"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginTop: 12,
+                  textDecoration: 'none',
+                }}
+              >
+                Iniciar sesión con Microsoft
+              </a>
 
               <div className="login-security">
                 <ShieldCheck size={17} />
-
-                <span>
-                  Acceso protegido por TitanMDM Security
-                </span>
+                <span>Acceso protegido por TitanMDM Security</span>
               </div>
 
-              <a
-                href="/instalar"
-                className="login-install-link"
-              >
+              <a href="/instalar" className="login-install-link">
                 Instalar la app en este dispositivo y su certificado
               </a>
             </div>
-
-            {transitionPhase && (
-  <div className="login-titan-transition">
-    <div className="login-titan-transition__grid" />
-
-    <div className="login-titan-transition__beam" />
-
-    <div className="login-titan-transition__ring login-titan-transition__ring--1" />
-    <div className="login-titan-transition__ring login-titan-transition__ring--2" />
-    <div className="login-titan-transition__ring login-titan-transition__ring--3" />
-
-    <div className="login-titan-transition__content">
-      <div className="login-titan-transition__mark">
-        T
-      </div>
-
-      <span>
-        TITANMDM
-      </span>
-
-      <h2>
-        Acceso autorizado
-      </h2>
-
-      <p>
-        Inicializando consola empresarial...
-      </p>
-
-      <div className="login-titan-transition__progress">
-        <span />
-      </div>
-    </div>
-  </div>
-)}
           </div>
         </div>
       </section>
+
+      <div
+        className={`login-veil ${veilVisible ? 'login-veil--visible' : ''}`}
+        aria-hidden="true"
+      />
+
+      {use3D && (
+        <Suspense fallback={null}>
+          <TitanLoginStage
+            mode={stageMode}
+            emailLength={email.length}
+            showPassword={showPassword}
+            reducedMotion={reducedMotion}
+            anchorRef={anchorRef}
+            onUnavailable={handleStageUnavailable}
+          />
+        </Suspense>
+      )}
+
+      {introVisible && (
+        <TitanAssistantsIntro
+          leaving={introPhase === 'leaving'}
+          titanIn3D={use3D}
+          reducedMotion={reducedMotion}
+          durationMs={introTimeline.intro}
+          onSkip={goToConsole}
+        />
+      )}
     </main>
   )
 }

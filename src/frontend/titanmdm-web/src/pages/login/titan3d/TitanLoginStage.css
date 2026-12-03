@@ -1,0 +1,13 @@
+.titan-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+
+/* R3F pone pointer-events:auto en su envoltorio: lo anulamos para
+   que el canvas nunca bloquee clics sobre el formulario. */
+.titan-stage *,
+.titan-stage canvas {
+  pointer-events: none !important;
+}

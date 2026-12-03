@@ -114,22 +114,8 @@
 
   flex: 0 0 44px;
 
-  border-radius: 13px;
-
-  color: #ffffff;
-
-  background:
-    linear-gradient(
-      135deg,
-      #6d83ff,
-      #4968ee
-    );
-
-  font-size: 20px;
-  font-weight: 800;
-
-  box-shadow:
-    0 14px 30px rgba(61, 91, 222, 0.32);
+  filter:
+    drop-shadow(0 10px 18px rgba(36, 83, 214, 0.38));
 }
 
 .brand strong {
@@ -546,104 +532,6 @@
 
 /* ================= TRANSITION ================= */
 
-.login-transition-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 7;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  background:
-    radial-gradient(
-      circle at center,
-      rgba(89, 118, 255, 0.14),
-      rgba(245, 248, 255, 0.72) 48%,
-      rgba(245, 248, 255, 0.92) 100%
-    );
-
-  backdrop-filter: blur(10px);
-
-  animation:
-    titanLoginOverlayIn 180ms ease-out;
-}
-
-.login-transition-overlay__portal {
-  position: absolute;
-  width: 260px;
-  height: 260px;
-
-  border-radius: 999px;
-
-  border:
-    3px solid
-    rgba(93, 119, 251, 0.24);
-
-  box-shadow:
-    0 0 0 18px rgba(93, 119, 251, 0.07),
-    0 0 44px rgba(93, 119, 251, 0.20);
-
-  animation:
-    titanPortalPulse 0.9s ease-in-out infinite;
-}
-
-.login-transition-overlay__portal::before,
-.login-transition-overlay__portal::after {
-  content: "";
-
-  position: absolute;
-  inset: 16px;
-
-  border-radius: inherit;
-
-  border:
-    1px dashed
-    rgba(93, 119, 251, 0.26);
-}
-
-.login-transition-overlay__portal::after {
-  inset: 38px;
-
-  border-style: solid;
-  border-color:
-    rgba(132, 212, 255, 0.34);
-}
-
-.login-transition-overlay__content {
-  position: relative;
-  z-index: 2;
-
-  min-width: 260px;
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-
-  text-align: center;
-
-  padding:
-    18px 22px;
-}
-
-.login-transition-overlay__content h3 {
-  margin: 0;
-
-  color: var(--titan-text);
-
-  font-size: 18px;
-}
-
-.login-transition-overlay__content p {
-  margin: 0;
-
-  color: var(--titan-text-3);
-
-  font-size: 12px;
-  line-height: 1.5;
-}
-
 .login-page--transitioning .login-card {
   transform:
     scale(0.995);
@@ -705,471 +593,8 @@
     border-radius: 18px;
   }
 
-  .login-transition-overlay__portal {
-    width: 200px;
-    height: 200px;
-  }
 }
 
-/* ================= MOTION ================= */
-
-@keyframes titanLoginOverlayIn {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes titanPortalPulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 0.82;
-  }
-  50% {
-    transform: scale(1.06);
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .login-transition-overlay,
-  .login-transition-overlay__portal {
-    animation: none;
-  }
-}
-
-/* ============================================================
-   TITAN ACCESS TRANSITION — T2
-   ============================================================ */
-
-.login-titan-transition {
-  position: fixed;
-
-  inset: 0;
-
-  z-index: 9999;
-
-  display: grid;
-  place-items: center;
-
-  overflow: hidden;
-
-  background:
-    radial-gradient(
-      circle at center,
-      #203a86 0%,
-      #132657 34%,
-      #09142f 72%,
-      #050b1b 100%
-    );
-
-  animation:
-    titanTransitionEnter
-    .22s ease-out;
-}
-
-.login-titan-transition__grid {
-  position: absolute;
-
-  inset:
-    -30%;
-
-  opacity: .18;
-
-  background-image:
-    linear-gradient(
-      rgba(
-        116,
-        151,
-        255,
-        .20
-      )
-      1px,
-      transparent
-      1px
-    ),
-    linear-gradient(
-      90deg,
-      rgba(
-        116,
-        151,
-        255,
-        .20
-      )
-      1px,
-      transparent
-      1px
-    );
-
-  background-size:
-    42px 42px;
-
-  transform:
-    perspective(700px)
-    rotateX(63deg)
-    translateY(26%);
-
-  animation:
-    titanGridMove
-    1.3s linear infinite;
-}
-
-.login-titan-transition__beam {
-  position: absolute;
-
-  left: 50%;
-  top: -30%;
-
-  width: 190px;
-  height: 160%;
-
-  transform:
-    translateX(-50%);
-
-  background:
-    linear-gradient(
-      90deg,
-      transparent,
-      rgba(
-        96,
-        155,
-        255,
-        .12
-      ),
-      rgba(
-        170,
-        224,
-        255,
-        .30
-      ),
-      rgba(
-        96,
-        155,
-        255,
-        .12
-      ),
-      transparent
-    );
-
-  filter:
-    blur(16px);
-
-  animation:
-    titanBeamPulse
-    .8s ease-in-out infinite;
-}
-
-.login-titan-transition__ring {
-  position: absolute;
-
-  left: 50%;
-  top: 50%;
-
-  border:
-    1px solid
-    rgba(
-      135,
-      178,
-      255,
-      .32
-    );
-
-  border-radius: 999px;
-
-  transform:
-    translate(
-      -50%,
-      -50%
-    );
-
-  box-shadow:
-    0
-    0
-    30px
-    rgba(
-      77,
-      127,
-      255,
-      .10
-    );
-}
-
-.login-titan-transition__ring--1 {
-  width: 270px;
-  height: 270px;
-
-  animation:
-    titanRingPulse
-    1s ease-in-out infinite;
-}
-
-.login-titan-transition__ring--2 {
-  width: 390px;
-  height: 390px;
-
-  animation:
-    titanRingPulse
-    1s .14s ease-in-out infinite;
-}
-
-.login-titan-transition__ring--3 {
-  width: 530px;
-  height: 530px;
-
-  animation:
-    titanRingPulse
-    1s .28s ease-in-out infinite;
-}
-
-.login-titan-transition__content {
-  position: relative;
-
-  z-index: 4;
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-
-  min-width: 330px;
-
-  color: #fff;
-
-  text-align: center;
-
-  animation:
-    titanContentEnter
-    .40s ease-out;
-}
-
-.login-titan-transition__mark {
-  width: 72px;
-  height: 72px;
-
-  display: grid;
-  place-items: center;
-
-  margin-bottom: 17px;
-
-  border:
-    1px solid
-    rgba(
-      150,
-      194,
-      255,
-      .46
-    );
-
-  border-radius: 22px;
-
-  color: #fff;
-
-  background:
-    linear-gradient(
-      135deg,
-      #6e8dff,
-      #4163e8
-    );
-
-  box-shadow:
-    0
-    0
-    0
-    8px
-    rgba(
-      84,
-      119,
-      255,
-      .08
-    ),
-    0
-    15px
-    50px
-    rgba(
-      39,
-      91,
-      228,
-      .40
-    );
-
-  font-size: 32px;
-  font-weight: 900;
-}
-
-.login-titan-transition__content > span {
-  color:
-    #9eb6ff;
-
-  font-size: 10px;
-  font-weight: 850;
-
-  letter-spacing:
-    .24em;
-}
-
-.login-titan-transition__content h2 {
-  margin:
-    8px 0 4px;
-
-  color: #fff;
-
-  font-size: 25px;
-  font-weight: 750;
-
-  letter-spacing:
-    -.02em;
-}
-
-.login-titan-transition__content p {
-  margin: 0;
-
-  color:
-    rgba(
-      220,
-      230,
-      255,
-      .70
-    );
-
-  font-size: 11px;
-}
-
-.login-titan-transition__progress {
-  width: 260px;
-  height: 4px;
-
-  overflow: hidden;
-
-  margin-top: 22px;
-
-  border-radius: 999px;
-
-  background:
-    rgba(
-      255,
-      255,
-      255,
-      .09
-    );
-}
-
-.login-titan-transition__progress span {
-  display: block;
-
-  width: 100%;
-  height: 100%;
-
-  border-radius: inherit;
-
-  background:
-    linear-gradient(
-      90deg,
-      #6987ff,
-      #9de1ff
-    );
-
-  transform-origin: left;
-
-  animation:
-    titanProgress
-    1.2s ease-out forwards;
-}
-
-@keyframes titanTransitionEnter {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes titanGridMove {
-  from {
-    background-position:
-      0 0,
-      0 0;
-  }
-
-  to {
-    background-position:
-      0 42px,
-      42px 0;
-  }
-}
-
-@keyframes titanBeamPulse {
-  0%,
-  100% {
-    opacity: .45;
-  }
-
-  50% {
-    opacity: .92;
-  }
-}
-
-@keyframes titanRingPulse {
-  0% {
-    opacity: .12;
-
-    transform:
-      translate(
-        -50%,
-        -50%
-      )
-      scale(.90);
-  }
-
-  55% {
-    opacity: .55;
-  }
-
-  100% {
-    opacity: 0;
-
-    transform:
-      translate(
-        -50%,
-        -50%
-      )
-      scale(1.12);
-  }
-}
-
-@keyframes titanContentEnter {
-  from {
-    opacity: 0;
-
-    transform:
-      translateY(8px)
-      scale(.98);
-  }
-
-  to {
-    opacity: 1;
-
-    transform:
-      translateY(0)
-      scale(1);
-  }
-}
-
-@keyframes titanProgress {
-  from {
-    transform:
-      scaleX(0);
-  }
-
-  to {
-    transform:
-      scaleX(1);
-  }
-}
-/* Acceso a la guía de instalación (certificado + PWA). */
 .login-install-link {
   display: block;
   margin-top: 14px;
@@ -1179,4 +604,169 @@
   text-align: center;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* ================= TITAN 3D ================= */
+
+/*
+ * Con el escenario 3D el robot se dibuja en un canvas fijo; aquí solo
+ * se reserva el espacio y se marca dónde van sus pies (borde superior
+ * de la tarjeta). El canvas lee este rectángulo en cada frame.
+ */
+.login-card-scene--3d {
+  --titan-robot-h: 250px;
+
+  padding-top: calc(var(--titan-robot-h) + 6px);
+}
+
+.login-titan-anchor {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+
+  width: calc(var(--titan-robot-h) * 0.7);
+  height: var(--titan-robot-h);
+
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.login-titan-message {
+  position: absolute;
+  top: calc(var(--titan-robot-h) * 0.34);
+  right: -8px;
+  z-index: 41;
+
+  max-width: 150px;
+  padding: 8px 12px;
+
+  border: 1px solid rgba(149, 169, 205, 0.32);
+  border-radius: 12px 12px 12px 4px;
+
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 10px 26px rgba(25, 44, 84, 0.12);
+  color: var(--titan-text-2, #33415c);
+
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1.4;
+
+  transition: opacity 0.25s ease;
+}
+
+.login-page--transitioning .login-titan-message {
+  opacity: 0;
+}
+
+.login-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+
+  background:
+    radial-gradient(
+      ellipse 46% 34% at 50% 78%,
+      rgba(47, 107, 255, 0.34),
+      transparent 70%
+    ),
+    radial-gradient(
+      circle at 50% 30%,
+      #14306f 0%,
+      #0a1a45 45%,
+      #050d26 100%
+    );
+
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease 0.25s;
+}
+
+.login-veil--visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.login-veil::after {
+  content: "";
+
+  position: absolute;
+  left: 50%;
+  bottom: 23.6vh;
+
+  width: min(86vw, 760px);
+  height: 2px;
+
+  transform: translateX(-50%);
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(92, 200, 255, 0.55),
+    transparent
+  );
+}
+
+/* Validando: un láser recorre la tarjeta de arriba abajo. */
+.login-card--scanning {
+  overflow: hidden;
+}
+
+.login-card--scanning::after {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    transparent 46%,
+    rgba(92, 200, 255, 0.12) 49%,
+    rgba(92, 200, 255, 0.95) 50%,
+    rgba(92, 200, 255, 0.12) 51%,
+    transparent 54%,
+    transparent 100%
+  );
+  background-size: 100% 200%;
+
+  pointer-events: none;
+  animation: titanCardScan 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes titanCardScan {
+  from {
+    background-position: 0 100%;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (max-width: 980px) {
+  .login-card-scene--3d {
+    --titan-robot-h: 210px;
+  }
+}
+
+@media (max-width: 640px) {
+  .login-card-scene--3d {
+    --titan-robot-h: 178px;
+  }
+
+  .login-titan-message {
+    max-width: 150px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-veil {
+    transition: none;
+  }
+
+  .login-card--scanning::after {
+    animation: none;
+  }
 }

@@ -11,7 +11,7 @@
  * Para publicar una versión nueva basta con desplegar el build: index.html
  * se pide a la red en cada navegación y los assets cambian de nombre.
  */
-const VERSION = 'titanmdm-v1'
+const VERSION = 'titanmdm-v2'
 const SHELL_CACHE = `${VERSION}-shell`
 const ASSET_CACHE = `${VERSION}-assets`
 
