@@ -36,8 +36,13 @@ _CLAIM_PATTERNS = [
     re.compile(r"\b(?:he|hemos|ya)\s+(?:" + "|".join(_ACTION_STEMS) + r")\w*(?:ado|ido)\b"),
     # "exporté", "generé", "envié", "sincronicé", "eliminé", "cloné"
     re.compile(r"\b(?:export|gener|envi|sincronic|elimin|borr|actualic|registr|descargu|program|clon|enrol|guard|apliqu|ejecut)e\b"),
-    # "el archivo está listo", "reporte generado", "excel disponible para descargar"
-    re.compile(r"\b(?:archivo|reporte|informe|excel|exportacion)\b[^.?!]{0,40}\b(?:listo|generad[oa]|disponible|creado|descargar)\b"),
+    # "el archivo está listo", "reporte generado", "excel disponible para descargar",
+    # "exportación completa", "la exportación se realizó con éxito"
+    re.compile(
+        r"\b(?:archivo|reporte|informe|excel|exportacion|descarga)\b[^.?!]{0,40}"
+        r"\b(?:listo|generad[oa]|disponible|cread[oa]|descargar|complet[oa]|completad[oa]"
+        r"|realiz\w*|finalizad[oa]|exito\w*|terminad[oa])\b"
+    ),
     # "listo, ..." / "hecho." al inicio
     re.compile(r"^\s*(?:listo|hecho)\b[ ,.!]"),
 ]
@@ -56,6 +61,43 @@ def claims_action(text: str) -> bool:
         if "?" in sentence or "¿" in sentence or _OFFER.search(sentence):
             continue
         if any(pattern.search(sentence) for pattern in _CLAIM_PATTERNS):
+            return True
+    return False
+
+
+# Afirmaciones que, además, hablan de un archivo o una exportación: solo
+# las respalda una exportación real (export_punches_excel con descarga),
+# no cualquier consulta exitosa. Así "Exportación completa" tras solo
+# buscar registros se detecta como respuesta fantasma.
+_EXPORT_WORDS = re.compile(r"\b(?:export\w*|excel|archivo|descarg\w*|xlsx|csv)\b")
+
+EXPORT_TOOLS = frozenset({"export_punches_excel"})
+
+
+def claims_export(text: str) -> bool:
+    plain = _plain(text)
+    sentences = re.split(r"(?<=[.!?\n])", plain)
+    for sentence in sentences:
+        if "?" in sentence or "¿" in sentence or _OFFER.search(sentence):
+            continue
+        if _EXPORT_WORDS.search(sentence) and any(
+            pattern.search(sentence) for pattern in _CLAIM_PATTERNS
+        ):
+            return True
+    return False
+
+
+def _export_delivered(records: list[dict[str, Any]]) -> bool:
+    for record in records:
+        if not isinstance(record, dict) or record.get("tool") not in EXPORT_TOOLS:
+            continue
+        result = record.get("result")
+        if (
+            isinstance(result, dict)
+            and result.get("ok") is True
+            and isinstance(result.get("action"), dict)
+            and result["action"].get("type") == "download"
+        ):
             return True
     return False
 
@@ -84,8 +126,14 @@ def evaluate(answer: str, tool_records: list[dict[str, Any]]) -> GuardVerdict:
         if r.get("error") == "permission_denied"
     )
 
+    claims = claims_action(answer)
+    phantom = claims and (
+        not succeeded
+        or (claims_export(answer) and not _export_delivered(tool_records))
+    )
+
     return GuardVerdict(
-        phantom=claims_action(answer) and not succeeded,
+        phantom=phantom,
         denial_messages=denials,
         succeeded=succeeded,
     )

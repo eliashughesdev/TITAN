@@ -20,6 +20,9 @@ from app.services.fiorella_action_guard import (
         "Ya sincronicé el colaborador con los relojes.",
         "El archivo está listo para descargar.",
         "Hecho. Eliminé al colaborador del reloj Almacén.",
+        "Exportación completa.",
+        "La exportación se realizó con éxito.",
+        "El Excel fue creado.",
     ],
 )
 def test_detecta_afirmaciones_de_acciones(text: str) -> None:
@@ -88,3 +91,36 @@ def test_exportar_exige_permiso_propio_aunque_pueda_consultar() -> None:
     result = export_punches_excel(reader)
     assert result["error"] == "permission_denied"
     assert result["permission"] == "reports.export"
+
+
+def test_exportacion_completa_tras_solo_buscar_es_fantasma() -> None:
+    """Caso reportado: pidió exportar, Fiorella solo buscó y dijo "exportación completa"."""
+    records = [{"tool": "search_punches", "result": {"ok": True, "items": [{"codigo": "1"}]}}]
+    verdict = evaluate("Exportación completa. Encontré 1 registro.", records)
+    assert verdict.phantom
+    assert honest_answer(verdict) == NOT_EXECUTED_MESSAGE
+
+
+def test_exportacion_fallida_no_se_da_por_hecha() -> None:
+    records = [
+        {"tool": "search_punches", "result": {"ok": True}},
+        {"tool": "export_punches_excel", "result": {"ok": False, "error": "No existen registros para exportar."}},
+    ]
+    assert evaluate("Listo, exporté el archivo a Excel.", records).phantom
+
+
+def test_exportacion_real_con_descarga_es_valida() -> None:
+    records = [
+        {"tool": "search_punches", "result": {"ok": True}},
+        {
+            "tool": "export_punches_excel",
+            "result": {"ok": True, "action": {"type": "download", "url": "/api/v1/fiorella/files/a.xlsx"}},
+        },
+    ]
+    assert not evaluate("Exportación completa: generé el Excel con 12 registros.", records).phantom
+
+
+def test_respuesta_de_consulta_no_requiere_exportacion() -> None:
+    records = [{"tool": "search_punches", "result": {"ok": True}}]
+    assert not evaluate("Encontré 3 ponches de Juan hoy.", records).phantom
+    assert not evaluate("He revisado los registros: hay 3 ponches.", records).phantom

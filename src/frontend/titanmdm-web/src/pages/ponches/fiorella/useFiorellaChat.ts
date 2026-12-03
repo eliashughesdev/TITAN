@@ -15,6 +15,10 @@ import {
 import type { ChatMessage } from './Fiorella'
 import type { FiorellaAction } from './types'
 import { fiorellaApi } from './fiorellaApi'
+import {
+  downloadActionOf,
+  downloadFiorellaFile,
+} from './fiorellaDownload'
 
 /*
  * Fiorella dentro de TitanMDM habla con el gateway empresarial
@@ -385,6 +389,39 @@ export function useFiorellaChat({
         ])
 
         onAnimation(normalizeAnimation(response.animation))
+
+        // Exportación real: el archivo se entrega al navegador. Si la
+        // descarga falla, se dice con claridad en lugar de dar por hecha
+        // la exportación.
+        const download = downloadActionOf(response.action)
+
+        if (download) {
+          try {
+            await downloadFiorellaFile(download.filename)
+
+            setMessages((previous) => [
+              ...previous,
+              {
+                id: `${Date.now()}-download`,
+                sender: 'fiorella',
+                text: `Descarga iniciada: ${download.filename}`,
+              },
+            ])
+          } catch {
+            setMessages((previous) => [
+              ...previous,
+              {
+                id: `${Date.now()}-download-error`,
+                sender: 'fiorella',
+                text:
+                  `Generé ${download.filename}, pero no se pudo descargar. ` +
+                  'Verifica que tengas permiso de exportar en Ponches e inténtalo de nuevo.',
+              },
+            ])
+
+            onAnimation('alert')
+          }
+        }
       } catch (error) {
         const failure = describeTitanFailure(error)
 
