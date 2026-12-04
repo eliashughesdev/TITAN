@@ -677,6 +677,18 @@
   color: #475569;
 }
 
+.fleet-location-pill.nofix {
+  background: rgba(168, 85, 247, 0.14);
+  color: #7e22ce;
+}
+
+.fleet-location-hint {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: #7e22ce;
+}
+
 .fleet-location-pill.permissiondenied {
   background: #fee2e2;
   color: #b91c1c;

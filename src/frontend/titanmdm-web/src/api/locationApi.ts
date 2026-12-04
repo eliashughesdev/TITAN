@@ -18,6 +18,8 @@ export type FleetLocationState =
   | 'Stale'
   | 'Offline'
   | 'NoLocation'
+  /** El agente reporta, pero el equipo no obtiene posición. */
+  | 'NoFix'
   | 'PermissionDenied'
 
 export interface FleetLocation {

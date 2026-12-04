@@ -1067,7 +1067,15 @@ public sealed class DeviceLocationService
 
         if (latestLocation is null)
         {
-            return "NoLocation";
+            /*
+             * El agente reporta, pero el equipo no obtiene posición (GPS del
+             * sistema apagado o sin señal en interiores). Distinto de un
+             * agente que nunca ha reportado.
+             */
+            return locationState?.CaptureState ==
+                DeviceCaptureState.Unavailable
+                    ? "NoFix"
+                    : "NoLocation";
         }
 
         if (

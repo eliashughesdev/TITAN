@@ -64,6 +64,7 @@ const LOCATION_STATE_COLORS: Record<FleetLocationState, string> = {
   Stale: '#f59e0b',
   Offline: '#94a3b8',
   NoLocation: '#64748b',
+  NoFix: '#a855f7',
   PermissionDenied: '#ef4444',
 }
 
@@ -72,6 +73,7 @@ const LOCATION_STATE_LABELS: Record<FleetLocationState, string> = {
   Stale: 'Antigua',
   Offline: 'Sin conexión',
   NoLocation: 'Sin ubicación',
+  NoFix: 'Sin señal de posición',
   PermissionDenied: 'Permiso denegado',
 }
 
@@ -275,6 +277,7 @@ export function FleetMapPage() {
           Stale: 0,
           Offline: 0,
           NoLocation: 0,
+          NoFix: 0,
           PermissionDenied: 0,
         },
       ),
@@ -331,7 +334,8 @@ export function FleetMapPage() {
     {
       key: 'noloc',
       label: 'Sin ubicación',
-      value: stateCounts.NoLocation,
+      // Sin coordenadas: nunca reportó o reporta sin señal de posición.
+      value: stateCounts.NoLocation + stateCounts.NoFix,
       tone: 'muted',
       icon: MapPinOff,
     },
@@ -648,6 +652,14 @@ export function FleetMapPage() {
                       {LOCATION_STATE_LABELS[selectedDevice.locationState]}
                     </span>
                   </div>
+                  {selectedDevice.locationState === 'NoFix' && (
+                    <p className="fleet-location-hint" role="note">
+                      El agente reporta, pero el equipo no obtiene posición.
+                      Verifique en el equipo que la Ubicación del sistema esté
+                      activada (en Android 9-10 no se puede activar de forma
+                      remota) y deje que tome señal cerca de una ventana.
+                    </p>
+                  )}
                   <div className="fleet-info-row">
                     <span className="fleet-info-label">Conectividad:</span>
                     <span>{selectedDevice.status}</span>

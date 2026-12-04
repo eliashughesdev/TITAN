@@ -30,6 +30,22 @@ apiClient.interceptors.request.use(
         `Bearer ${accessToken}`
     }
 
+    /*
+     * Con el Content-Type JSON por defecto, axios convierte el FormData en
+     * JSON y el archivo se pierde (el API respondía "The file field is
+     * required"). Sin Content-Type, el navegador envía multipart con su
+     * boundary.
+     */
+    if (
+      typeof FormData !== 'undefined'
+      &&
+      config.data instanceof FormData
+    ) {
+      config.headers.delete(
+        'Content-Type',
+      )
+    }
+
     return config
   },
   (error) => {

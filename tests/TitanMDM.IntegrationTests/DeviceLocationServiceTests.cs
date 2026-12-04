@@ -438,6 +438,42 @@ public sealed class DeviceLocationServiceTests
             fleet.Single(x => x.DeviceId == denied.Id).LocationState);
     }
 
+    // ✅ Fix: "Sin ubicación" no distinguía un agente que nunca reportó de
+    // uno que reporta sin poder obtener posición (GPS del sistema apagado o
+    // sin señal en interiores).
+    [Fact]
+    public async Task FleetLocations_ReportedWithoutFix_IsNoFix_NotNoLocation()
+    {
+        await using var db = Open();
+        var organizationId = Guid.NewGuid();
+
+        var noFix = await SeedDeviceAsync(db, organizationId, "CK65 sin senal");
+        var neverReported = await SeedDeviceAsync(db, organizationId, "CK65 nueva");
+
+        db.DeviceLocationStates.Add(
+            new DeviceLocationState(
+                organizationId,
+                noFix.Id,
+                DeviceCaptureState.Unavailable,
+                DateTime.UtcNow,
+                "AndroidAgent-Proactive-WifiBssid"));
+
+        await db.SaveChangesAsync();
+
+        var fleet = await CreateService(db).GetFleetLocationsAsync(
+            organizationId,
+            new FleetLocationFilters(null, null, null, null, null, null, null, null));
+
+        Assert.Equal("NoFix", fleet.Single(x => x.DeviceId == noFix.Id).LocationState);
+        Assert.Equal("NoLocation", fleet.Single(x => x.DeviceId == neverReported.Id).LocationState);
+
+        var filtered = await CreateService(db).GetFleetLocationsAsync(
+            organizationId,
+            new FleetLocationFilters(null, null, null, null, null, null, "NoFix", null));
+
+        Assert.Equal(noFix.Id, Assert.Single(filtered).DeviceId);
+    }
+
     [Fact]
     public async Task FleetLocations_AreIsolatedByOrganization()
     {

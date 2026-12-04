@@ -186,6 +186,26 @@ describe('FleetMapPage ANDROID-FIX-02', () => {
     )
   })
 
+  // ✅ Fix: una CK65 que reporta sin poder fijar posición ya no se confunde
+  // con un agente que nunca reportó.
+  it('labels devices that report without a fix as "Sin señal de posición"', async () => {
+    vi.mocked(locationApi.getFleet).mockResolvedValue([
+      fleetRow({
+        deviceId: 'ck65',
+        deviceName: 'CK65 82C6',
+        latitude: null,
+        longitude: null,
+        locationState: 'NoFix',
+      }),
+    ])
+
+    renderMap()
+
+    expect(await screen.findByText('CK65 82C6')).toBeInTheDocument()
+    expect(screen.getAllByText('Sin señal de posición').length).toBeGreaterThan(0)
+    expect(screen.queryByText('NaN')).not.toBeInTheDocument()
+  })
+
   it('shows the device alias instead of the system name', async () => {
     vi.mocked(locationApi.getFleet).mockResolvedValue([
       fleetRow({ alias: 'Tablet Bodega' }),
