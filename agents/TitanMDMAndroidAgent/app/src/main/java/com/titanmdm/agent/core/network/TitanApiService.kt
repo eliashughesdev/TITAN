@@ -152,4 +152,14 @@ interface TitanApiService {
         @Header("X-Titan-Device-Secret")
         deviceSecret: String
     ): Response<List<DeviceGeofenceResponse>>
+
+    /** Agente más nuevo publicado en el Catálogo (204 si no hay). */
+    @GET("api/device/agent-update")
+    suspend fun getAgentUpdate(
+        @Header("X-Titan-Device-Id")
+        deviceId: String,
+
+        @Header("X-Titan-Device-Secret")
+        deviceSecret: String
+    ): Response<AgentUpdateDto>
 }

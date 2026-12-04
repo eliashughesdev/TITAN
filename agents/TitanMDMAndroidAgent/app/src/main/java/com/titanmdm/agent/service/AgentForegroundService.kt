@@ -1,5 +1,6 @@
 package com.titanmdm.agent.service
 
+import com.titanmdm.agent.update.AgentSelfUpdater
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlarmManager
@@ -118,6 +119,10 @@ class AgentForegroundService : Service() {
                     // desatendido con espera mínima entre intentos.
                     runCatching { RequiredAppsReconciler.reconcile(applicationContext) }
                         .onFailure { Log.w(TAG, "Reintento de apps obligatorias falló.", it) }
+
+                    // OTA: agente más nuevo publicado en el Catálogo (cada 15 min).
+                    runCatching { AgentSelfUpdater.check(applicationContext) }
+                        .onFailure { Log.w(TAG, "Revisión de actualización del agente falló.", it) }
 
                     if (cycle % LOCATION_EVERY_CYCLES == 0) {
                         // Reporte directo desde el FGS: no depende de WorkManager.

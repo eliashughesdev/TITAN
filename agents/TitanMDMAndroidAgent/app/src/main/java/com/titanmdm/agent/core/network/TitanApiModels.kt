@@ -318,3 +318,15 @@ data class ApiMessageResponse(
     @SerialName("message")
     val message: String? = null
 )
+
+/** Respuesta de api/device/agent-update (OTA del agente). */
+@Serializable
+data class AgentUpdateDto(
+    val packageId: String,
+    val packageName: String,
+    val versionCode: Long,
+    val versionName: String? = null,
+    val sha256: String,
+    val sizeBytes: Long = 0,
+    val downloadUrl: String
+)

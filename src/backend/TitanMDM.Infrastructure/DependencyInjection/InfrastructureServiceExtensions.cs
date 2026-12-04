@@ -463,6 +463,9 @@ public static class InfrastructureServiceExtensions
             AndroidManagementClient>();
 
         services.AddScoped<LauncherAssetStore>();
+        services.AddScoped(provider =>
+            new TitanMDM.Infrastructure.Android.AgentUpdate.AndroidAgentUpdateService(
+                provider.GetRequiredService<TitanMdmDbContext>()));
 
         services.AddScoped<
             IAndroidEnterpriseService,
