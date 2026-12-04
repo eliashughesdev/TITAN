@@ -11,7 +11,10 @@ export function uploadErrorMessage(error: unknown): string {
   }
 
   const status = error.response?.status
-  const data = error.response?.data as { message?: string; detail?: string; title?: string } | string | undefined
+  const data = error.response?.data as
+    | { message?: string; detail?: string; title?: string; errors?: Record<string, string[] | string> }
+    | string
+    | undefined
 
   if (status === 413 || (status === 404 && typeof data === 'string' && data.includes('404.13'))) {
     return 'El archivo supera el tamaño máximo que acepta el servidor web. Pida al administrador ampliar el límite (IIS maxAllowedContentLength).'
@@ -20,6 +23,18 @@ export function uploadErrorMessage(error: unknown): string {
   if (typeof data === 'object' && data) {
     const message = data.message ?? data.detail
     if (message) return `No fue posible cargar el paquete: ${message}`
+
+    // Validación de ASP.NET (ValidationProblemDetails): errores por campo,
+    // p. ej. "Failed to read the request form. Unexpected end of request content."
+    const fieldErrors = Object.values(data.errors ?? {})
+      .flatMap(value => (Array.isArray(value) ? value : [value]))
+      .filter(Boolean)
+    if (fieldErrors.length > 0) {
+      const text = fieldErrors.join(' ')
+      return /request form|end of request content|request body/i.test(text)
+        ? `La subida se interrumpió antes de terminar (${text}). Intente de nuevo desde la red local; los archivos grandes tardan más por Wi-Fi o VPN.`
+        : `No fue posible cargar el paquete: ${text}`
+    }
   }
 
   if (status === 401) return 'Su sesión expiró. Inicie sesión de nuevo y vuelva a subir el paquete.'

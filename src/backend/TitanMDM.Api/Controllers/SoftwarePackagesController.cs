@@ -129,6 +129,15 @@ public sealed class SoftwarePackagesController
         catch (InvalidOperationException exception)
         {
             // Tipo no permitido, APK ilegible o sin firma, archivo vacío.
+            HttpContext.RequestServices
+                .GetService<ILogger<SoftwarePackagesController>>()
+                ?.LogWarning(
+                    "Paquete rechazado. Archivo={FileName}, Tamaño={Size}, Tipo={PackageType}, Motivo={Reason}",
+                    file.FileName,
+                    file.Length,
+                    packageType,
+                    exception.Message);
+
             return BadRequest(
                 new
                 {

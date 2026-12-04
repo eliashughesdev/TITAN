@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import type { Plugin } from 'vite'
 
 import { injectCspMeta, isCspEnabled } from './csp.config.ts'
+import { allowLargeUploads, type TimeoutServer } from './largeUploads.config.ts'
 
 /*
  * Content-Security-Policy solo en el build de produccion (ver csp.config.ts).
@@ -42,8 +43,21 @@ const allowedHosts = (process.env.TITAN_ALLOWED_HOSTS ?? 'titanmdm.local,.ts.net
   .map(host => host.trim())
   .filter(Boolean)
 
+/** Sin corte de 5 minutos para subidas grandes (preview y dev). */
+function titanLargeUploads(): Plugin {
+  return {
+    name: 'titan-large-uploads',
+    configurePreviewServer(server) {
+      allowLargeUploads(server.httpServer as unknown as TimeoutServer)
+    },
+    configureServer(server) {
+      allowLargeUploads(server.httpServer as unknown as TimeoutServer | null)
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), titanCsp()],
+  plugins: [react(), tailwindcss(), titanCsp(), titanLargeUploads()],
 
   build: {
     /*

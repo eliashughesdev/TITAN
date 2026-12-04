@@ -21,6 +21,21 @@ describe('subida de paquetes grandes', () => {
     expect(uploadErrorMessage(axiosError(404, '<h3>HTTP Error 404.13 - Not Found</h3>'))).toMatch(/tamaño máximo/)
   })
 
+  it('muestra la validación de ASP.NET y explica la subida cortada', () => {
+    expect(
+      uploadErrorMessage(
+        axiosError(400, {
+          title: 'One or more validation errors occurred.',
+          errors: { '': ['Failed to read the request form. Unexpected end of request content.'] },
+        }),
+      ),
+    ).toMatch(/La subida se interrumpió/)
+
+    expect(
+      uploadErrorMessage(axiosError(400, { errors: { version: ['The version field is required.'] } })),
+    ).toBe('No fue posible cargar el paquete: The version field is required.')
+  })
+
   it('distingue sesión, permisos, servidor y red', () => {
     expect(uploadErrorMessage(axiosError(401))).toMatch(/sesión/)
     expect(uploadErrorMessage(axiosError(403))).toMatch(/rol/)

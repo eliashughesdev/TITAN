@@ -303,6 +303,9 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     TitanMDM.Infrastructure.Reports.InventoryRecordsExport>();
 
+// 400 automáticos de validación: quedan en el registro con su motivo.
+builder.Services.AddValidationFailureLogging();
+
 // Titan Launcher on-premise: URL base de logo/fondo con respaldo a la
 // dirección del servidor que usa la consola.
 builder.Services.AddHttpContextAccessor();
