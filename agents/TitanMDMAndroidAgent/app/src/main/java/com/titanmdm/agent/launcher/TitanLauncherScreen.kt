@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -173,7 +174,7 @@ private fun CorporateHeader(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = TitanSurface)
+        colors = CardDefaults.cardColors(containerColor = policyColor(policy.cardColor, TitanSurface))
     ) {
         Column(
             modifier = Modifier
@@ -203,7 +204,7 @@ private fun CorporateHeader(
                 ) {
                     Text(
                         text = policy.companyName,
-                        color = Color.White,
+                        color = policyColor(policy.cardTextColor, Color.White),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -500,8 +501,13 @@ private fun ApplicationGrid(
             )
         }
 
+        val screenWidthDp = LocalConfiguration.current.screenWidthDp
+        val compact = TitanLauncherLayout.isCompact(screenWidthDp)
+        val cardColor = policyColor(policy.cardColor, TitanSurface)
+        val cardTextColor = policyColor(policy.cardTextColor, Color.White)
+
         LazyVerticalGrid(
-            columns = GridCells.Fixed(policy.gridColumns.coerceIn(3, 5)),
+            columns = GridCells.Fixed(TitanLauncherLayout.columns(screenWidthDp, policy.gridColumns)),
             contentPadding = PaddingValues(bottom = 30.dp),
             horizontalArrangement = Arrangement.spacedBy(policy.gridGap.dp),
             verticalArrangement = Arrangement.spacedBy(policy.gridGap.dp),
@@ -514,7 +520,11 @@ private fun ApplicationGrid(
                     iconProvider = iconProvider,
                     onLaunch = onLaunch,
                     onInstall = onInstall,
-                    primaryColor = primaryColor
+                    primaryColor = primaryColor,
+                    cardColor = cardColor,
+                    cardTextColor = cardTextColor,
+                    iconSizeDp = TitanLauncherLayout.iconSizeDp(screenWidthDp, policy.iconSize),
+                    compact = compact
                 )
             }
         }
@@ -528,7 +538,11 @@ private fun ApplicationTile(
     iconProvider: (String) -> ImageBitmap?,
     onLaunch: (String) -> Unit,
     onInstall: (String) -> Unit,
-    primaryColor: Color
+    primaryColor: Color,
+    cardColor: Color = TitanSurface,
+    cardTextColor: Color = Color.White,
+    iconSizeDp: Int = 56,
+    compact: Boolean = false
 ) {
     val icon by produceState<ImageBitmap?>(
         initialValue = null,
@@ -542,7 +556,7 @@ private fun ApplicationTile(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 132.dp)
+            .heightIn(min = if (compact) 112.dp else 132.dp)
             .clickable(
                 enabled = state == TitanLauncherAppState.Launchable ||
                     state == TitanLauncherAppState.NotInstalled,
@@ -554,32 +568,33 @@ private fun ApplicationTile(
                 else onLaunch(app.packageName)
             },
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = TitanSurface)
+        colors = CardDefaults.cardColors(containerColor = cardColor)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(if (compact) 10.dp else 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)
         ) {
             AppIcon(
                 bitmap = icon,
                 label = app.label,
-                primaryColor = primaryColor
+                primaryColor = primaryColor,
+                sizeDp = iconSizeDp
             )
 
+            // Una sola línea: en 4" "Warehouse Management" se partía en dos.
             Text(
                 text = app.label,
-                color = Color.White,
+                color = cardTextColor,
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyMedium,
+                style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
-                maxLines = 2,
+                maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis
             )
-
-            Spacer(modifier = Modifier.height(2.dp))
 
             StatusPill(
                 text = when {
@@ -621,7 +636,10 @@ private fun StatusPill(text: String, color: Color) {
             text = text,
             color = color,
             style = MaterialTheme.typography.labelSmall,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -644,7 +662,8 @@ private fun RequiredBadge() {
 private fun AppIcon(
     bitmap: ImageBitmap?,
     label: String,
-    primaryColor: Color
+    primaryColor: Color,
+    sizeDp: Int = 56
 ) {
     val shape = RoundedCornerShape(16.dp)
 
@@ -653,14 +672,14 @@ private fun AppIcon(
             bitmap = bitmap,
             contentDescription = label,
             modifier = Modifier
-                .size(56.dp)
+                .size(sizeDp.dp)
                 .clip(shape)
                 .background(TitanSurfaceSoft)
         )
     } else {
         Box(
             modifier = Modifier
-                .size(56.dp)
+                .size(sizeDp.dp)
                 .clip(shape)
                 .background(primaryColor.copy(alpha = 0.76f)),
             contentAlignment = Alignment.Center

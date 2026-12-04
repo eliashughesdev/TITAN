@@ -58,7 +58,7 @@ object TitanLauncherResourceUrl {
 
         val host = uri.host?.trim()?.trimEnd('.')?.lowercase().orEmpty()
         val serverHost = serverUri.host?.trim()?.trimEnd('.')?.lowercase().orEmpty()
-        if (host.isEmpty() || host != serverHost) return null
+        if (host.isEmpty() || serverHost.isEmpty()) return null
 
         val path = uri.rawPath.orEmpty()
         if (!path.startsWith(SERVER_ASSET_PATH) || path.contains("..") || path.contains('%')) return null
@@ -66,8 +66,36 @@ object TitanLauncherResourceUrl {
         val extension = path.substringAfterLast('.', "").lowercase()
         if (extension !in allowedExtensions) return null
 
-        val port = if (uri.port == -1) "" else ":${uri.port}"
-        return "$scheme://$host$port$path"
+        if (host == serverHost) {
+            val port = if (uri.port == -1) "" else ":${uri.port}"
+            return "$scheme://$host$port$path"
+        }
+
+        /*
+         * Recurso de TitanMDM publicado con otro nombre del mismo servidor
+         * (p. ej. https://titanmdm.local desde la consola): la handheld no
+         * resuelve .local ni confía en ese certificado. Se descarga siempre
+         * del servidor con el que se inscribió el equipo.
+         */
+        val serverScheme = serverUri.scheme?.lowercase()
+        if (serverScheme != "http" && serverScheme != "https") return null
+        val serverPort = if (serverUri.port == -1) "" else ":${serverUri.port}"
+        return "$serverScheme://$serverHost$serverPort$path"
+    }
+
+    /**
+     * La URL (ya normalizada) es un recurso del servidor inscrito: solo a
+     * esas se les envía la identidad del equipo, nunca a un CDN externo.
+     */
+    fun isTrustedServerAsset(url: String?, server: String?): Boolean {
+        if (url.isNullOrBlank() || server.isNullOrBlank()) return false
+        val uri = runCatching { URI(url.trim()) }.getOrNull() ?: return false
+        val serverUri = runCatching { URI(server.trim()) }.getOrNull() ?: return false
+        val host = uri.host?.trim()?.trimEnd('.')?.lowercase().orEmpty()
+        val serverHost = serverUri.host?.trim()?.trimEnd('.')?.lowercase().orEmpty()
+        return host.isNotEmpty() &&
+            host == serverHost &&
+            uri.rawPath.orEmpty().startsWith(SERVER_ASSET_PATH)
     }
 
     private fun normalizePublic(raw: String?): String? {

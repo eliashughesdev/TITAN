@@ -1,5 +1,7 @@
 package com.titanmdm.agent.launcher
 
+import com.titanmdm.agent.core.config.ServerEndpointStore
+import com.titanmdm.agent.core.storage.AgentIdentityStore
 import android.app.ActivityManager
 import android.app.admin.DevicePolicyManager
 import android.content.BroadcastReceiver
@@ -517,8 +519,20 @@ class TitanLauncherActivity : ComponentActivity() {
 
         resourceJob = lifecycleScope.launch {
             val cache = TitanLauncherResourceCache(File(filesDir, "launcher-cache"))
+            // El servidor exige la identidad del equipo para servir logo y fondo.
+            val identity = runCatching { AgentIdentityStore(applicationContext).get() }.getOrNull()
+            val server = ServerEndpointStore.current()
             val fetcher = TitanLauncherResourceFetcher(
-                TitanLauncherOkHttpTransport(),
+                TitanLauncherOkHttpTransport { url ->
+                    if (identity != null && TitanLauncherResourceUrl.isTrustedServerAsset(url, server)) {
+                        mapOf(
+                            "X-Titan-Device-Id" to identity.deviceId,
+                            "X-Titan-Device-Secret" to identity.deviceSecret
+                        )
+                    } else {
+                        null
+                    }
+                },
                 cache
             )
             val wallpaperResult = current.wallpaperUrl?.let { url ->

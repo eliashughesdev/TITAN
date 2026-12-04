@@ -329,6 +329,31 @@ class TitanLauncherPolicyReaderTest {
         )
     }
 
+    // ✅ Fix: el perfil válido ignoraba colores de texto/tarjeta, tamaño de
+    // ícono, separación y ajuste de imagen (quedaba el tema por defecto).
+    @Test
+    fun `perfil valido conserva colores y tamanos del diseno`() {
+        val policy = TitanLauncherPolicyReader.read(
+            explicitPolicy(apps = "[]") + mapOf(
+                TitanLauncherPolicyReader.KEY_SCHEMA_VERSION to "2",
+                TitanLauncherPolicyReader.KEY_TEXT_COLOR to "#112233",
+                TitanLauncherPolicyReader.KEY_CARD_COLOR to "#FFFFFF",
+                TitanLauncherPolicyReader.KEY_CARD_TEXT_COLOR to "#0A0A0A",
+                TitanLauncherPolicyReader.KEY_ICON_SIZE to "48",
+                TitanLauncherPolicyReader.KEY_GRID_GAP to "8",
+                TitanLauncherPolicyReader.KEY_IMAGE_FIT to "contain"
+            )
+        )
+
+        assertEquals(TitanLauncherPolicyState.Valid, policy.state)
+        assertEquals("#112233", policy.textColor)
+        assertEquals("#FFFFFF", policy.cardColor)
+        assertEquals("#0A0A0A", policy.cardTextColor)
+        assertEquals(48, policy.iconSize)
+        assertEquals(8, policy.gridGap)
+        assertEquals("contain", policy.imageFit)
+    }
+
     @Test
     fun `columnas fuera de rango invalidan la politica`() {
         val policy = TitanLauncherPolicyReader.read(
