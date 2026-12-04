@@ -192,6 +192,7 @@ export const applicationsApi = {
   async uploadPackage(
     request:
       UploadSoftwarePackageRequest,
+    onProgress?: (loaded: number, total?: number) => void,
   ): Promise<SoftwarePackage> {
     const formData =
       new FormData()
@@ -239,6 +240,13 @@ export const applicationsApi = {
         .post<SoftwarePackage>(
           '/software-packages',
           formData,
+          {
+            // APK grandes (~80 MB+): sin límite de tiempo del cliente y
+            // con progreso visible.
+            timeout: 0,
+            onUploadProgress: (event) =>
+              onProgress?.(event.loaded, event.total),
+          },
         )
 
     return response.data

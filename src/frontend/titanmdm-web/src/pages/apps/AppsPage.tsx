@@ -52,6 +52,7 @@ import {
 } from './components/SoftwarePackageModal'
 
 import './AppsPage.css'
+import { uploadErrorMessage, uploadProgressLabel } from './uploadErrors'
 
 type MainTab =
   | 'inventory'
@@ -352,6 +353,11 @@ export function AppsPage() {
       ],
     )
 
+  const [
+    uploadProgress,
+    setUploadProgress,
+  ] = useState<string | null>(null)
+
   async function uploadPackage(
     request:
       UploadSoftwarePackageRequest,
@@ -364,6 +370,13 @@ export function AppsPage() {
       await applicationsApi
         .uploadPackage(
           request,
+          (loaded, total) =>
+            setUploadProgress(
+              uploadProgressLabel(
+                loaded,
+                total,
+              ),
+            ),
         )
 
       setShowUpload(false)
@@ -377,12 +390,15 @@ export function AppsPage() {
       setActiveTab(
         'catalog',
       )
-    } catch {
+    } catch (uploadError) {
       setError(
-        'No fue posible cargar el paquete.',
+        uploadErrorMessage(
+          uploadError,
+        ),
       )
     } finally {
       setBusy(false)
+      setUploadProgress(null)
     }
   }
 
@@ -674,6 +690,7 @@ export function AppsPage() {
       {showUpload && (
         <SoftwarePackageModal
           busy={busy}
+          progress={uploadProgress}
           onClose={() =>
             setShowUpload(
               false,

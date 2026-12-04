@@ -14,6 +14,9 @@ import type {
 interface Props {
   busy: boolean
 
+  /** Progreso de la subida (texto), mientras sube. */
+  progress?: string | null
+
   onClose: () => void
 
   onUpload: (
@@ -24,6 +27,7 @@ interface Props {
 
 export function SoftwarePackageModal({
   busy,
+  progress = null,
   onClose,
   onUpload,
 }: Props) {
@@ -297,7 +301,7 @@ export function SoftwarePackageModal({
             />
 
             {busy
-              ? 'Subiendo...'
+              ? (progress ?? 'Subiendo...')
               : 'Subir paquete'}
           </button>
         </footer>

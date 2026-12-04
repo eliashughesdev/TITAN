@@ -317,7 +317,8 @@ $webConfig = @"
 
     <security>
       <requestFiltering removeServerHeader="true">
-        <requestLimits maxAllowedContentLength="52428800" />
+        <!-- 1 GB: APK grandes del catálogo; cada API valida su propio límite. -->
+        <requestLimits maxAllowedContentLength="1073741824" />
       </requestFiltering>
     </security>
   </system.webServer>

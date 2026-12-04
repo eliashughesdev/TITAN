@@ -13,6 +13,10 @@ namespace TitanMDM.Api.Controllers;
 public sealed class SoftwarePackagesController
     : ControllerBase
 {
+    /// <summary>Tamaño máximo de un paquete (APK/MSI/EXE): 2 GB.</summary>
+    public const long MaxUploadBytes =
+        2L * 1024L * 1024L * 1024L;
+
     private readonly ISoftwareDeploymentService
         _service;
 
@@ -61,7 +65,10 @@ public sealed class SoftwarePackagesController
 
     [HttpPost]
     [RequestSizeLimit(
-        2L * 1024L * 1024L * 1024L)]
+        MaxUploadBytes)]
+    // El límite multipart por defecto (128 MB) cortaba APK grandes.
+    [RequestFormLimits(
+        MultipartBodyLengthLimit = MaxUploadBytes)]
     public async Task<IActionResult>
         Upload(
             [FromForm] string name,
